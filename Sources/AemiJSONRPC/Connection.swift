@@ -1,4 +1,5 @@
 public import AemiJSONCore
+internal import AemiRuntime
 internal import Synchronization
 
 /// Where a connection writes its messages: a child process's standard input, a socket, a test's buffer.
@@ -90,14 +91,18 @@ public final class JSONRPCConnection: Sendable {
     private let admit: RequestAdmission?
     private let onNotification: NotificationHandler?
     private let state = Mutex(State())
+    /// The clock a request's timeout runs on.
+    private let clock: any Clock<Duration>
 
     public init(
         sink: any JSONRPCSink,
         framing: JSONRPCFraming,
         cancellation: JSONRPCCancellation? = nil,
         onRequest: RequestHandler? = nil,
-        onNotification: NotificationHandler? = nil
+        onNotification: NotificationHandler? = nil,
+        clock: any Clock<Duration> = ContinuousClock()
     ) {
+        self.clock = clock
         self.sink = sink
         self.framing = framing
         self.cancellation = cancellation
@@ -113,8 +118,10 @@ public final class JSONRPCConnection: Sendable {
         framing: JSONRPCFraming,
         cancellation: JSONRPCCancellation? = nil,
         admit: @escaping RequestAdmission,
-        onNotification: NotificationHandler? = nil
+        onNotification: NotificationHandler? = nil,
+        clock: any Clock<Duration> = ContinuousClock()
     ) {
+        self.clock = clock
         self.sink = sink
         self.framing = framing
         self.cancellation = cancellation
@@ -141,15 +148,10 @@ public final class JSONRPCConnection: Sendable {
         }
         do {
             try await sink.write(framing.frame(JSONRPC.request(id: .number(id), method: method, params: params)))
-            return try await withThrowingTaskGroup(of: JSON.self) { group in
-                group.addTask { try await self.answer(id) }
-                group.addTask {
-                    try await Task.sleep(for: timeout)
-                    throw JSONRPCConnectionError.timedOut(method: method, after: timeout)
-                }
-                defer { group.cancelAll() }
-                guard let result = try await group.next() else { throw CancellationError() }
-                return result
+            do {
+                return try await withTimeLimit(timeout, clock: clock) { try await self.answer(id) }
+            } catch is TimeLimitExceeded {
+                throw JSONRPCConnectionError.timedOut(method: method, after: timeout)
             }
         } catch {
             abandon(id)

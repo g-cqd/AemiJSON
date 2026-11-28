@@ -1,5 +1,6 @@
 import AemiJSONCore
 import AemiJSONRPC
+import AemiTestKit
 import Synchronization
 import Testing
 
@@ -223,6 +224,30 @@ private func requestID(_ message: JSONRPCMessage) -> Int64? {
         let closed = JSONRPCConnectionError.closed(reason: String(describing: JSONRPCFramingError.missingContentLength))
         await #expect(throws: closed) { try await connection.request("a") }
         peer.end()
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func theDeadlineRunsOnTheConnectionsClock() async throws {
+        let clock = TestClock()
+        let peer = ScriptedPeer { _, _ in }
+        let connection = JSONRPCConnection(
+            sink: peer,
+            framing: .contentLength,
+            cancellation: .languageServer,
+            clock: clock
+        )
+        let reader = Task { await connection.run(reading: peer.output) }
+        let request = Task { try await connection.request("slow", timeout: .seconds(30)) }
+        try await clock.waitForSleepers(atLeast: 1)
+        clock.advance(by: .seconds(29))
+        #expect(peer.sent("$/cancelRequest").isEmpty, "the deadline has not passed yet")
+        clock.advance(by: .seconds(1))
+        await #expect(throws: JSONRPCConnectionError.timedOut(method: "slow", after: .seconds(30))) {
+            try await request.value
+        }
+        #expect(peer.sent("$/cancelRequest").count == 1)
+        peer.end()
+        await reader.value
     }
 
     @Test func givesUpAtTheDeadlineAndTellsTheLanguageServer() async throws {

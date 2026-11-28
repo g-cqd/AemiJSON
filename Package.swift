@@ -127,7 +127,10 @@ let package = Package(
         ),
         .testTarget(
             name: "AemiJSONRPCTests",
-            dependencies: ["AemiJSONRPC", "AemiJSONCore", .product(name: "AemiRuntime", package: "aemi")],
+            dependencies: [
+                "AemiJSONRPC", "AemiJSONCore", .product(name: "AemiRuntime", package: "aemi"),
+                .product(name: "AemiTestKit", package: "aemi")
+            ],
             swiftSettings: testSettings
         ),
         .testTarget(
