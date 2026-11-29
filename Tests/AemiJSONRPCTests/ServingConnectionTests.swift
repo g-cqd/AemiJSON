@@ -4,6 +4,8 @@ import Synchronization
 import Testing
 
 /// What a serving connection wrote, as the client reads it: one message a line.
+/// What a connection wrote. Its bytes are in a `Mutex`, which CI's Linux ThreadSanitizer run is told to trust
+/// (`.ci/action.json`, `swift.linuxRaceSuppressions`).
 private final class Written: JSONRPCSink {
     private let bytes = Mutex<[UInt8]>([])
 

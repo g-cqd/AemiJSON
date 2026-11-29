@@ -90,6 +90,9 @@ public final class JSONRPCConnection: Sendable {
     /// Set for a connection that serves: requests are admitted in order, and what cannot be read is answered.
     private let admit: RequestAdmission?
     private let onNotification: NotificationHandler?
+    /// All of the connection's mutable state: every other stored property is a `let`. ThreadSanitizer does not model
+    /// `Mutex` on Linux and reports accesses inside it as races, so CI suppresses this type there
+    /// (`.ci/action.json`, `swift.linuxRaceSuppressions`); a new `var` here would need that entry revisited.
     private let state = Mutex(State())
     /// The clock a request's timeout runs on.
     private let clock: any Clock<Duration>
