@@ -6,7 +6,7 @@ on:
   pull_request:
   merge_group:
   schedule:
-    - cron: "16 1 * * *"
+    - cron: "52 1 * * *"
   workflow_dispatch:
     inputs:
       update_baseline:
