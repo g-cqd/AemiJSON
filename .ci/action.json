@@ -26,7 +26,7 @@
         "macos-debug",
         "macos-release"
       ],
-      "title": "Fixtures \u00b7 Fetch Corpora"
+      "title": "Fixtures · Fetch Corpora"
     },
     {
       "id": "foundation-free-core",
@@ -34,7 +34,80 @@
       "before": [
         "consumer"
       ],
-      "title": "Compatibility \u00b7 Foundation-Free Core"
+      "title": "Compatibility · Foundation-Free Core"
+    },
+    {
+      "id": "api-stability",
+      "title": "Compatibility · Public API",
+      "os": "macOS",
+      "cadence": [
+        "pull-request"
+      ],
+      "run": "bash .ci/api-stability.sh"
+    },
+    {
+      "id": "cross-compile",
+      "title": "Compatibility · Apple Platforms",
+      "os": "macOS",
+      "cadence": [
+        "nightly",
+        "dispatch"
+      ],
+      "run": "bash .ci/cross-compile.sh"
+    },
+    {
+      "id": "sanitizers-address",
+      "title": "Sanitizers · Address & Undefined · Linux",
+      "os": "linux",
+      "cadence": [
+        "push",
+        "merge-queue",
+        "nightly",
+        "tag",
+        "dispatch"
+      ],
+      "run": "swift package --allow-network-connections all --allow-writing-to-package-directory fetch-fixtures && LSAN_OPTIONS=\"suppressions=$PWD/.github/lsan-suppressions.txt\" swift test --disable-xctest --sanitize=address --sanitize=undefined"
+    },
+    {
+      "id": "sanitizers-address-core",
+      "title": "Sanitizers · Address & Undefined · Linux · Risk Surfaces",
+      "os": "linux",
+      "cadence": [
+        "pull-request"
+      ],
+      "paths": [
+        "Sources/AemiJSONCore/Core/**",
+        "Sources/AemiJSON/Concurrency/**",
+        "Sources/AemiJSON/Codable/**"
+      ],
+      "run": "swift package --allow-network-connections all --allow-writing-to-package-directory fetch-fixtures && LSAN_OPTIONS=\"suppressions=$PWD/.github/lsan-suppressions.txt\" swift test --disable-xctest --sanitize=address --sanitize=undefined"
+    },
+    {
+      "id": "sanitizers-thread",
+      "title": "Sanitizers · Thread · macOS",
+      "os": "macOS",
+      "cadence": [
+        "push",
+        "merge-queue",
+        "nightly",
+        "tag",
+        "dispatch"
+      ],
+      "run": "swift package --allow-network-connections all --allow-writing-to-package-directory fetch-fixtures && swift test --sanitize=thread"
+    },
+    {
+      "id": "sanitizers-thread-core",
+      "title": "Sanitizers · Thread · macOS · Risk Surfaces",
+      "os": "macOS",
+      "cadence": [
+        "pull-request"
+      ],
+      "paths": [
+        "Sources/AemiJSONCore/Core/**",
+        "Sources/AemiJSON/Concurrency/**",
+        "Sources/AemiJSON/Codable/**"
+      ],
+      "run": "swift package --allow-network-connections all --allow-writing-to-package-directory fetch-fixtures && swift test --sanitize=thread"
     }
   ],
   "quality": {
