@@ -41,13 +41,13 @@ let isFuzz = Context.environment["AEMIJSON_FUZZ"] != nil || Context.environment[
 let isNIO = Context.environment["AEMIJSON_NIO"] != nil || Context.environment["ADJSON_NIO"] != nil
 
 let aemiDependency: Package.Dependency = .package(
-    url: "https://github.com/Aemi-Studio/aemi.git",
-    revision: "4a09fe9f7d8a0d3d3b0b406456e842eb7064a654"
+    url: "https://github.com/g-cqd/Aemi.git",
+    revision: "3086356640a9d5128a5fb460058c84c8ef1e7530"
 )
 
 var packageDependencies: [Package.Dependency] = [
     aemiDependency,
-    .package(url: "https://github.com/g-cqd/AemiRegex.git", revision: "bf1bfe261c2d10642cfd87e2822797df45298a03"),
+    .package(url: "https://github.com/g-cqd/AemiRegex.git", revision: "40377392114d22be1af942a03b4fb8d235026363"),
     .package(url: "https://github.com/swiftlang/swift-syntax.git", "603.0.0" ..< "605.0.0"),
     .package(url: "https://github.com/apple/swift-collections.git", "1.7.1" ..< "1.8.0")
 ]
@@ -66,12 +66,12 @@ if isNIO {
 }
 
 let orderedCollections: Target.Dependency = .product(name: "OrderedCollections", package: "swift-collections")
-let aemiKernel: Target.Dependency = .product(name: "AemiKernel", package: "aemi")
-let aemiKernels: Target.Dependency = .product(name: "AemiKernels", package: "aemi")
+let aemiKernel: Target.Dependency = .product(name: "AemiKernel", package: "Aemi")
+let aemiKernels: Target.Dependency = .product(name: "AemiKernels", package: "Aemi")
 let aemiRegex: Target.Dependency = .product(name: "AemiRegex", package: "aemiregex")
 
 let aemijsonBuildPlugins: [Target.PluginUsage] =
-    isDev ? [.plugin(name: "LintBuild", package: "aemi")] : []
+    isDev ? [.plugin(name: "LintBuild", package: "Aemi")] : []
 
 let package = Package(
     name: "AemiJSON",
@@ -99,7 +99,7 @@ let package = Package(
                 .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
                 .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
                 .product(name: "SwiftParser", package: "swift-syntax"),
-                .product(name: "AemiMacroSupport", package: "aemi")
+                .product(name: "AemiMacroSupport", package: "Aemi")
             ],
             swiftSettings: strictSettings
         ),
@@ -112,7 +112,7 @@ let package = Package(
             name: "AemiJSON",
             dependencies: [
                 "AemiJSONCore", "AemiJSONMacros", orderedCollections, aemiKernel, aemiKernels, aemiRegex,
-                .product(name: "AemiRuntime", package: "aemi")
+                .product(name: "AemiRuntime", package: "Aemi")
             ],
             swiftSettings: strictSettings,
             plugins: aemijsonBuildPlugins
@@ -120,7 +120,7 @@ let package = Package(
         .target(
             name: "AemiJSONRPC",
             dependencies: [
-                "AemiJSONCore", orderedCollections, aemiKernels, .product(name: "AemiRuntime", package: "aemi")
+                "AemiJSONCore", orderedCollections, aemiKernels, .product(name: "AemiRuntime", package: "Aemi")
             ],
             swiftSettings: strictSettings + [.strictMemorySafety()],
             plugins: aemijsonBuildPlugins
@@ -128,8 +128,8 @@ let package = Package(
         .testTarget(
             name: "AemiJSONRPCTests",
             dependencies: [
-                "AemiJSONRPC", "AemiJSONCore", .product(name: "AemiRuntime", package: "aemi"),
-                .product(name: "AemiTestKit", package: "aemi")
+                "AemiJSONRPC", "AemiJSONCore", .product(name: "AemiRuntime", package: "Aemi"),
+                .product(name: "AemiTestKit", package: "Aemi")
             ],
             swiftSettings: testSettings
         ),
@@ -142,7 +142,7 @@ let package = Package(
             name: "AemiJSONTests",
             dependencies: [
                 "AemiJSON",
-                .product(name: "AemiTestKit", package: "aemi"),
+                .product(name: "AemiTestKit", package: "Aemi"),
                 .product(name: "SwiftSyntaxMacrosTestSupport", package: "swift-syntax")
             ],
             resources: [.copy("Resources")],
@@ -210,7 +210,7 @@ if isDev {
     package.targets.append(
         .executableTarget(
             name: "AemiJSONProbe",
-            dependencies: ["AemiJSON", .product(name: "AemiMetrics", package: "aemi")],
+            dependencies: ["AemiJSON", .product(name: "AemiMetrics", package: "Aemi")],
             path: "Benchmarks/AemiJSONProbe",
             swiftSettings: strictSettings
         )
