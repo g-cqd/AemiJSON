@@ -38,3 +38,5 @@ _site/
 /Benchmarks/Corpus/*.json
 /Tests/AemiJSONTests/Resources/JSONTestSuite/*.json
 /Tests/AemiJSONTests/Resources/JSONPathCTS/*.json
+
+.build
