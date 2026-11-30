@@ -1,3 +1,4 @@
+import AemiMacroSupport
 import SwiftCompilerPlugin
 import SwiftDiagnostics
 import SwiftSyntax
@@ -195,7 +196,7 @@ private func makeDecodeBody(_ props: [Property]) -> String {
     lines.append(contentsOf: props.indices.map { "var __vi_\($0) = -1" })
     let dispatch = props.enumerated()
         .map { index, p in
-            "\(index == 0 ? "if" : "else if") __k.matches(\(stringLiteral(p.key))) { __vi_\(index) = __v }"
+            "\(index == 0 ? "if" : "else if") __k.matches(\(SwiftSource.stringLiteral(p.key))) { __vi_\(index) = __v }"
         }
         .joined(separator: " ")
     lines.append("c.forEachMember { __k, __v in \(dispatch) }")
@@ -217,19 +218,9 @@ private func argumentLabel(_ p: Property) -> String {
     return isPlain ? p.key : p.name
 }
 
-/// `text` as a Swift string literal, for a JSON key taken from an identifier.
-private func stringLiteral(_ text: String) -> String {
-    var literal = "\""
-    for character in text {
-        if character == "\\" || character == "\"" { literal.append("\\") }
-        literal.append(character)
-    }
-    return literal + "\""
-}
-
 private func decodeAtExpr(_ p: Property, _ index: Int) -> String {
     let vi = "__vi_\(index)"
-    let key = stringLiteral(p.key)
+    let key = SwiftSource.stringLiteral(p.key)
     if p.isOptional {
         if integerTypes.contains(p.wrapped) { return "c.integerIfPresentAt(\(vi), \(p.wrapped).self)" }
         switch p.wrapped {
@@ -259,12 +250,12 @@ private func makeEncodeBody(_ props: [Property]) -> String {
         // A single optional property needs no separator state at all — and emitting `__wrote`
         // for it would be written-but-never-read, a hard error for warnings-as-errors consumers.
         if props.count == 1 {
-            let key = stringLiteral(first.key)
+            let key = SwiftSource.stringLiteral(first.key)
             return "if let __v = self.\(first.name) { w.key(\(key)); \(writeValue("__v", first.wrapped)) }"
         }
         lines.append("var __wrote = false")
         for (index, p) in props.enumerated() {
-            let key = stringLiteral(p.key)
+            let key = SwiftSource.stringLiteral(p.key)
             let comma = index == 0 ? "" : "if __wrote { w.comma() }; "
             if p.isOptional {
                 lines.append(
@@ -276,7 +267,7 @@ private func makeEncodeBody(_ props: [Property]) -> String {
         }
     } else {
         for (index, p) in props.enumerated() {
-            let key = stringLiteral(p.key)
+            let key = SwiftSource.stringLiteral(p.key)
             if index == 0 {
                 lines.append("w.key(\(key)); \(writeValue("self.\(p.name)", p.wrapped))")
             } else if p.isOptional {
