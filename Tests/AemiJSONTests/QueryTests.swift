@@ -110,14 +110,16 @@ private let store = doc(
     }  // missing $
 }
 
-@Test func filterNotFloodParsesWithoutStackOverflow() throws {
-    // A 200k-long run of `!` would overflow a per-`!`-recursive filter parser; the iterative
-    // parity count must handle it in O(1) stack. `!!x ≡ x`, so an even count is a plain existence
-    // test and an odd count is a single negation.
+@Test func filterNotFloodIsRejectedWithoutStackOverflow() throws {
+    // RFC 9535 §2.3.5.1 forbids chained `!!` without parentheses (`$[?!!@.a]` is invalid in the
+    // official CTS). A 200k-long run of `!` must be rejected immediately in O(1) stack rather than
+    // recursing per `!`. Parenthesised double negation `!(!@)` remains valid.
     let arr = try AemiJSON.parse("[1,2,3]").root
-    let evenBangs = String(repeating: "!", count: 200_000)
-    #expect(try JSONPath("$[?\(evenBangs)@]").query(arr).count == 3)  // even → @ exists for all
-    #expect(try JSONPath("$[?\(evenBangs)!@]").query(arr).count == 0)  // odd → !@ false for all
+    let manyBangs = String(repeating: "!", count: 200_000)
+    #expect(throws: JSONPathError.self) { try JSONPath("$[?\(manyBangs)@]") }
+    #expect(throws: JSONPathError.self) { try JSONPath("$[?!!@]") }
+    #expect(try JSONPath("$[?!(!@)]").query(arr).count == 3)
+    #expect(try JSONPath("$[?!@]").query(arr).count == 0)
 }
 
 @Test func deeplyNestedFilterStructureIsRejectedNotOverflowed() {

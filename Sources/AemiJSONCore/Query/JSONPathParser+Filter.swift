@@ -45,18 +45,19 @@ extension JSONPathParser {
     }
 
     mutating func parseNot() throws(JSONPathError) -> FilterExpr {
-        // Consume the whole run of leading `!` iteratively, tracking parity, so a crafted
-        // `[?!!!…!@]` (200k `!`) can't recurse one frame per `!` and overflow the stack.
-        // `!!x ≡ x`, so only an odd count negates — folding the whole run in O(1) stack.
+        // RFC 9535 §2.3.5.1: `logical-not-op` applies at most once directly before a `paren-expr`
+        // or `test-expr` (chained `!!@.a` is a syntax error, whereas `!(!@.a)` is valid and
+        // stack-bounded by `enter()`/`maxDepth`).
         skipWS()
-        var negate = false
-        while peek() == 0x21 {  // '!'
-            negate.toggle()
+        if peek() == 0x21 {  // '!'
             i += 1
             skipWS()
+            if peek() == 0x21 {
+                throw err("RFC 9535 forbids chained '!' without parentheses")
+            }
+            return .not(try parsePrimary())
         }
-        let primary = try parsePrimary()
-        return negate ? .not(primary) : primary
+        return try parsePrimary()
     }
 
     mutating func parsePrimary() throws(JSONPathError) -> FilterExpr {

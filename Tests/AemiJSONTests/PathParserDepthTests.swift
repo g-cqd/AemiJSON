@@ -3,9 +3,9 @@ import Testing
 
 @testable import AemiJSON
 @testable import AemiJSONCodable
-@testable import AemiJSONSchema
 @testable import AemiJSONCore
 @testable import AemiJSONEngine
+@testable import AemiJSONSchema
 
 // Parser recursion-depth safety on a SMALL stack.
 //
