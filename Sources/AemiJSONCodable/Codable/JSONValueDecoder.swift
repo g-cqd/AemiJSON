@@ -1,4 +1,5 @@
 public import AemiJSONEngine
+
 #if canImport(FoundationEssentials)
     import FoundationEssentials
 #else
@@ -65,6 +66,17 @@ struct JSONValueDecoderImpl: Decoder {
                 throw typeMismatch(type, value, codingPath)
             }
             return decimal
+        }
+        if type == URL.self {
+            guard case .string(let s) = value else {
+                throw typeMismatch(URL.self, value, codingPath)
+            }
+            guard let url = URL(string: s) as? T else {
+                throw DecodingError.dataCorrupted(
+                    .init(codingPath: codingPath, debugDescription: "Invalid URL string.")
+                )
+            }
+            return url
         }
         guard depth < maxDepth else {
             throw DecodingError.dataCorrupted(

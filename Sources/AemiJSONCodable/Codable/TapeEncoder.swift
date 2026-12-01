@@ -95,6 +95,8 @@ final class EncodeState {
             try encodeData(data)
         } else if T.self == Decimal.self, let decimal = value as? Decimal {
             try encodeDecimal(decimal)
+        } else if T.self == URL.self, let url = value as? URL {
+            w.writeString(url.absoluteString)
         } else if !pretty, !keyStrategyActive, let fastType = T.self as? any AemiJSONFastEncodable.Type {
             // The fast writer (`_JSONByteWriter`) is compact-only, so pretty output takes the generic
             // container path (which threads the indent through `beginMember`/`closeDownTo`); a

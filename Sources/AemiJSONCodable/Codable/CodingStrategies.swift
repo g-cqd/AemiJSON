@@ -351,6 +351,23 @@ extension DecodeContext {
         return value
     }
 
+    /// Decode a `URL` from a JSON string, matching Foundation's `JSONDecoder` (which special-cases `URL` as a
+    /// single string rather than its keyed `{relative, base}` `Codable` representation).
+    func decodeURL(at index: Int) throws -> URL {
+        guard let s = string(index) else {
+            throw DecodingError.typeMismatch(
+                URL.self,
+                .init(codingPath: [], debugDescription: "Expected a string for URL")
+            )
+        }
+        guard let url = URL(string: s) else {
+            throw DecodingError.dataCorrupted(
+                .init(codingPath: [], debugDescription: "Invalid URL string.")
+            )
+        }
+        return url
+    }
+
     /// True when JSON keys must be converted before matching `CodingKey`s: the keyed container then
     /// looks fields up by converted key (see `convertedMembers`), and the `@JSONCodable` fast path,
     /// which matches keys verbatim, steps aside.

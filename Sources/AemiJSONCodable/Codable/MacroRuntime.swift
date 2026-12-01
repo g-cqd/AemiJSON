@@ -91,6 +91,7 @@ extension DecodeContext {
         if T.self == Date.self, let date = try decodeDate(at: index) as? T { return date }
         if T.self == Data.self, let data = try decodeData(at: index) as? T { return data }
         if T.self == Decimal.self, let value = try decodeDecimal(at: index) as? T { return value }
+        if T.self == URL.self, let value = try decodeURL(at: index) as? T { return value }
         return try T(from: TapeDecoder(ctx: self, index: index, codingPath: []))
     }
 }
