@@ -29,7 +29,7 @@ extension JSONOutput {
     }
 
     /// The ECMAScript `Number::toString` of `v` as a `String` — the JavaScript `String(n)` /
-    /// `JSON.stringify(n)` shortest-round-trip form (see ``appendECMANumber(_:to:)``). Non-finite
+    /// `JSON.stringify(n)` shortest-round-trip form (see ``appendECMANumber(_:to:)-(_,[UInt8])``). Non-finite
     /// inputs render as the ECMAScript `ToString` tokens `"NaN"`, `"Infinity"`, and `"-Infinity"`;
     /// those are language-level coercions, **not** valid JSON, so this is for host string coercion,
     /// not serialization (serialization routes non-finite values through `JSONEncodingOptions`).
@@ -62,7 +62,7 @@ extension JSONOutput {
     }
 
     /// Emits a `Double` per the encoding `options`: `nonFinite` chooses throw / `null` / string-literal,
-    /// and a finite value goes through ``appendFiniteDouble(_:numberFormat:to:)``. A `Double` always
+    /// and a finite value goes through ``appendFiniteDouble(_:numberFormat:to:)-(_,_,[UInt8])``. A `Double` always
     /// renders faithfully (`2.0`, not `2`). The single source of truth for every double the encoders emit.
     public static func appendDouble(_ v: Double, options: JSONEncodingOptions, to bytes: inout [UInt8]) throws {
         guard v.isFinite else {
