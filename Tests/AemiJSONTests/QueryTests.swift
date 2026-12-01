@@ -4,9 +4,9 @@ import Testing
 
 @testable import AemiJSON
 @testable import AemiJSONCodable
-@testable import AemiJSONSchema
 @testable import AemiJSONCore
 @testable import AemiJSONEngine
+@testable import AemiJSONSchema
 
 private func doc(_ s: String) -> JSON { try! AemiJSON.parse(s).root }
 

@@ -16,53 +16,10 @@ import AemiKernel
 #endif
 
 extension JSONOutput {
-    /// Compute the shortest round-trip decimal for a **finite** `v` and invoke `body` with its significant
-    /// digits and decimal-point position — the one place the encoders source shortest digits, shared by
-    /// ``appendECMANumber(_:to:)`` and ``JSONShortest/appendShortest(_:to:)`` under different placement
-    /// rules. `digits` are the significant digits (no leading/trailing zeros); `pointPos` is how many of
-    /// them fall before the decimal point (value = digits × 10^(pointPos − count)); `digits.count == 0`
-    /// signals zero. Digits come from ``AemiKernel/DecimalFloat/shortestDouble(_:)`` (the Ryū shortest-float
-    /// formatter — byte-identical to Swift's `Double.description`), written straight into a 24-byte stack
-    /// span with **no** intermediate `String` allocation. `body` is non-escaping (runs inside the span).
-    static func withShortestDigits(
-        _ v: Double,
-        _ body: (_ negative: Bool, _ digits: UnsafeBufferPointer<UInt8>, _ pointPos: Int) -> Void
-    ) {
-        let (negative, significand, exponent) = DecimalFloat.shortestDouble(v)
-        withUnsafeTemporaryAllocation(of: UInt8.self, capacity: 24) { digits in
-            // `capacity: 24 > 0`, so the temporary buffer always has a base address (a finite double's
-            // shortest form has ≤ 17 significant digits).
-            guard let digitsBase = digits.baseAddress else { return }
-            // `significand` has no trailing zeros (and no leading zeros, being a bare integer), so its
-            // decimal digits are exactly the significant digits; `significand == 0` is the zero sentinel.
-            var count = 0
-            if significand != 0 {
-                var tmp = significand
-                while tmp > 0 {
-                    tmp /= 10
-                    count += 1
-                }
-                var w = significand
-                var idx = count - 1
-                while idx >= 0 {
-                    unsafe digits[idx] = 0x30 &+ UInt8(w % 10)
-                    w /= 10
-                    idx -= 1
-                }
-            }
-            // value = significand × 10^exponent = digits × 10^(pointPos − count) ⇒ pointPos = exponent + count.
-            let pointPos = significand == 0 ? 0 : exponent + count
-            // The buffer addresses the stack `digits` allocation, valid only for this `body` call —
-            // `body` must consume it inline and must not store or return it (it dangles after).
-            unsafe body(negative, UnsafeBufferPointer(start: digitsBase, count: count), pointPos)
-        }
-    }
-
     /// Appends a finite `Double` formatted per ECMA-262 §6.1.6.1.20 `Number::toString` — i.e. what
     /// JavaScript `JSON.stringify` emits, which differs from `Double.description` (integral doubles
     /// lose the trailing `.0`, `-0` becomes `0`, exponents aren't zero-padded, and the
-    /// decimal↔exponential threshold is `n > 21` / `n ≤ -6`). Reuses Swift's shortest digits via
-    /// `withShortestDigits(_:_:)` (internal) and only re-renders their placement. Caller handles non-finite.
+    /// decimal↔exponential threshold is `n > 21` / `n ≤ -6`). Caller handles non-finite.
     public static func appendECMANumber(_ v: Double, to bytes: inout [UInt8]) {
         withUnsafeTemporaryAllocation(of: UInt8.self, capacity: 32) { buf in
             guard let base = buf.baseAddress else { return }
