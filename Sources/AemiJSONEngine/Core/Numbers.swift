@@ -10,14 +10,22 @@ public enum JSONNumber {
     // at a time, zeros that only pad costing nothing) and Clinger, Eisel-Lemire, or the locale-independent
     // `Double(_:)` on a short rewrite of a very long decimal; never libc `strtod`, which honours the host
     // `LC_NUMERIC` and would misread "1.5" as 1.0 under a comma-decimal locale.
+    @inlinable
     @inline(__always)
     public static func parseDouble(_ p: UnsafePointer<UInt8>, _ offset: Int, _ length: Int) -> Double {
         // Caller owns `p[offset ..< offset + length]` for this call; `p` is read-only and never escapes.
-        let (buffer, literal) = unsafe decimal(p, offset, length)
-        if let literal { return unsafe DecimalFloat.double(literal, in: buffer) }
-        // The JSON5 spellings (Infinity / NaN / hex), then what `Double(_:)` reads that the scanner does not
-        // (a JSON5 `.5` or `5.`).
+        assert(offset >= 0 && length >= 0, "a number needs a non-negative byte range")
+        let buffer = unsafe UnsafeBufferPointer(start: p + offset, count: length)
+        if let literal = unsafe DecimalScanner.scan(buffer, from: 0), literal.end == length {
+            return unsafe DecimalFloat.double(literal, in: buffer)
+        }
+        return unsafe parseDoubleSlow(p, offset, length)
+    }
+
+    @usableFromInline
+    static func parseDoubleSlow(_ p: UnsafePointer<UInt8>, _ offset: Int, _ length: Int) -> Double {
         if let json5 = unsafe parseJSON5Number(p, offset, length) { return json5 }
+        let buffer = unsafe UnsafeBufferPointer(start: p + offset, count: length)
         return unsafe Double(String(decoding: buffer, as: UTF8.self)) ?? .nan
     }
 
@@ -29,11 +37,21 @@ public enum JSONNumber {
     // (double-rounding error). The encoder emits the shortest `Float` decimal (`Float.description`), so
     // decode must invert it at `Float` width to round-trip the exact bit pattern: aemi's
     // `DecimalFloat.float(_:in:)` rounds once.
+    @inlinable
     @inline(__always)
     public static func parseFloat(_ p: UnsafePointer<UInt8>, _ offset: Int, _ length: Int) -> Float {
-        let (buffer, literal) = unsafe decimal(p, offset, length)
-        if let literal { return unsafe DecimalFloat.float(literal, in: buffer) }
+        assert(offset >= 0 && length >= 0, "a number needs a non-negative byte range")
+        let buffer = unsafe UnsafeBufferPointer(start: p + offset, count: length)
+        if let literal = unsafe DecimalScanner.scan(buffer, from: 0), literal.end == length {
+            return unsafe DecimalFloat.float(literal, in: buffer)
+        }
+        return unsafe parseFloatSlow(p, offset, length)
+    }
+
+    @usableFromInline
+    static func parseFloatSlow(_ p: UnsafePointer<UInt8>, _ offset: Int, _ length: Int) -> Float {
         if let json5 = unsafe parseJSON5Float(p, offset, length) { return json5 }
+        let buffer = unsafe UnsafeBufferPointer(start: p + offset, count: length)
         return unsafe Float(String(decoding: buffer, as: UTF8.self)) ?? .nan
     }
 

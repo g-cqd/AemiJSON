@@ -132,13 +132,15 @@ extension _FastDecodeCursor {
         // containers (`[[[Int]]]`, recursive `@JSONCodable` types) would recurse unguarded.
         try ctx.pushDepth()
         defer { ctx.popDepth() }
-        for position in 0 ..< count {
-            do {
+        var position = 0
+        do {
+            while position < count {
                 out.append(try U.__adjsonDecode(_FastDecodeCursor(ctx: ctx, index: i)))
-            } catch let error as DecodingError {
-                throw error.prefixed(index: position)
+                i = ctx.uncheckedNextIndex(after: i)
+                position &+= 1
             }
-            i = ctx.uncheckedNextIndex(after: i)
+        } catch let error as DecodingError {
+            throw error.prefixed(index: position)
         }
         return out
     }
