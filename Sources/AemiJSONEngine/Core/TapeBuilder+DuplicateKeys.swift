@@ -34,7 +34,7 @@ extension TapeBuilder {
         // Read the bucket for the collision check, then append in place. The `if let` binding is
         // released before the `default:` subscript mutates, so the stored array keeps refcount 1 and
         // the append doesn't copy-on-write the whole bucket on every key.
-        if let bucket = stack[frame].seenKeys[hash] {
+        if let bucket = seenKeysStack[frame][hash] {
             let isDuplicate =
                 escaped
                 ? decodedKey.withUnsafeBufferPointer { unsafe bucketHoldsKey(bucket, decoded: $0) }
@@ -49,10 +49,10 @@ extension TapeBuilder {
         // and larger objects grow from there as before. `isEmpty` makes this fire exactly once per
         // object frame (array frames never call `recordKey`). Capacity never affects which key throws or
         // when, so the duplicate-key semantics stay byte-for-byte identical.
-        if stack[frame].seenKeys.isEmpty {
-            stack[frame].seenKeys.reserveCapacity(8)
+        if seenKeysStack[frame].isEmpty {
+            seenKeysStack[frame].reserveCapacity(8)
         }
-        stack[frame].seenKeys[hash, default: []].append(keySlot)
+        seenKeysStack[frame][hash, default: []].append(keySlot)
     }
 
     /// Whether any key in `bucket` (all sharing one hash) decodes to `decoded`.

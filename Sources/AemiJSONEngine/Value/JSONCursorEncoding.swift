@@ -1,3 +1,5 @@
+import AemiKernel
+
 // Serialize a lazy `JSON` cursor straight to UTF-8 bytes — compact, sorted, and/or pretty — without
 // materializing a `JSONValue` tree. Output is byte-identical to `JSONValue(cursor).encodedBytes(...)`
 // (it mirrors `JSONValue.writeIterative` and shares its `writeNumber`), so it is a drop-in, lower-
@@ -129,6 +131,153 @@ extension JSON {
     /// allocates no intermediate value tree. Integer-shaped numbers within `Int64` keep full
     /// precision; other numbers follow `options.numberFormat` (matching ``JSONValue``).
     public func encodedBytes(options: JSONEncodingOptions = .rfc8259) throws -> [UInt8] {
+        guard exists else { return [0x6E, 0x75, 0x6C, 0x6C] }
+        if !options.prettyPrinted, options.keyOrder == .declaration {
+            var sink = ByteSink(capacity: 256)
+            try unsafe doc.withBytePointer { ptr in
+                try unsafe Self.writeCompactTape(
+                    ptr: ptr,
+                    index: index,
+                    into: &sink,
+                    depth: 0,
+                    options: options,
+                    doc: doc
+                )
+            }
+            return sink.finish()
+        }
+        return try encodedBytesIterative(options: options)
+    }
+
+    /// Fast recursive compact emitter over the tape: zero `[JSON]` allocations, zero `String`
+    /// allocations for unescaped keys/strings, zero CoW checks (`ByteSink`). Falls back to
+    /// `encodedBytesIterative` past depth 64.
+    @unsafe
+    private static func writeCompactTape(
+        ptr: UnsafePointer<UInt8>,
+        index: Int,
+        into sink: inout ByteSink,
+        depth: Int,
+        options: JSONEncodingOptions,
+        doc: JSONDocument
+    ) throws {
+        let tape = doc.tape
+        if depth >= 64 {
+            let sub = try JSON(doc: doc, index: index).encodedBytesIterative(options: options, initialDepth: depth)
+            sink.append(sub)
+            return
+        }
+        let slot = tape[index]
+        switch Slot.tag(slot) {
+            case JSONKind.null.rawValue:
+                JSONOutput.appendNull(to: &sink)
+            case JSONKind.boolTrue.rawValue:
+                JSONOutput.appendBool(true, to: &sink)
+            case JSONKind.boolFalse.rawValue:
+                JSONOutput.appendBool(false, to: &sink)
+            case JSONKind.string.rawValue:
+                unsafe emitStringSlot(slot, ptr: ptr, isJSON5: doc.isJSON5, into: &sink, options: options)
+            case JSONKind.number.rawValue:
+                let off = Slot.low(slot)
+                let len = Slot.length(slot)
+                if (Slot.flags(slot) & 1) != 0, let i = unsafe JSONNumber.parseInteger(ptr, off, len, Int64.self) {
+                    JSONOutput.appendInteger(i, to: &sink)
+                } else {
+                    let d = unsafe JSONNumber.parseDouble(ptr, off, len)
+                    try JSONOutput.appendDouble(d, options: options, to: &sink)
+                }
+            case JSONKind.array.rawValue:
+                sink.append(0x5B)
+                let end = Slot.low(slot)
+                var cur = index &+ 1
+                var first = true
+                let nextDepth = depth &+ 1
+                while cur < end {
+                    if !first { sink.append(0x2C) }
+                    first = false
+                    try unsafe writeCompactTape(
+                        ptr: ptr,
+                        index: cur,
+                        into: &sink,
+                        depth: nextDepth,
+                        options: options,
+                        doc: doc
+                    )
+                    cur = Slot.next(after: cur, tape[cur])
+                }
+                sink.append(0x5D)
+            case JSONKind.object.rawValue:
+                sink.append(0x7B)
+                let end = Slot.low(slot)
+                var cur = index &+ 1
+                var first = true
+                let nextDepth = depth &+ 1
+                while cur < end {
+                    if !first { sink.append(0x2C) }
+                    first = false
+                    unsafe emitStringSlot(tape[cur], ptr: ptr, isJSON5: doc.isJSON5, into: &sink, options: options)
+                    sink.append(0x3A)
+                    let valIdx = cur &+ 1
+                    try unsafe writeCompactTape(
+                        ptr: ptr,
+                        index: valIdx,
+                        into: &sink,
+                        depth: nextDepth,
+                        options: options,
+                        doc: doc
+                    )
+                    cur = Slot.next(after: valIdx, tape[valIdx])
+                }
+                sink.append(0x7D)
+            default:
+                JSONOutput.appendNull(to: &sink)
+        }
+    }
+
+    @inline(__always)
+    @unsafe
+    private static func emitStringSlot(
+        _ slot: UInt64,
+        ptr: UnsafePointer<UInt8>,
+        isJSON5: Bool,
+        into sink: inout ByteSink,
+        options: JSONEncodingOptions
+    ) {
+        let off = Slot.low(slot)
+        let len = Slot.length(slot)
+        let hasEscape = (Slot.flags(slot) & 1) != 0
+        if !hasEscape {
+            if !options.escapeSlashes && !options.escapeHTMLUnsafe {
+                sink.reserveAdditional(len &+ 2)
+                sink.append(0x22)
+                if len > 0 { unsafe sink.append(bytes: ptr + off, count: len) }
+                sink.append(0x22)
+                return
+            }
+            sink.append(0x22)
+            unsafe JSONOutput.appendEscapedUTF8(
+                UnsafeBufferPointer(start: ptr + off, count: len),
+                to: &sink,
+                escapeSlashes: options.escapeSlashes,
+                escapeHTMLUnsafe: options.escapeHTMLUnsafe
+            )
+            sink.append(0x22)
+            return
+        }
+        let decoded =
+            unsafe (isJSON5 ? JSONString.unescapeJSON5(ptr, off, len) : JSONString.unescape(ptr, off, len))
+        JSONOutput.appendString(
+            decoded,
+            to: &sink,
+            escapeSlashes: options.escapeSlashes,
+            escapeHTMLUnsafe: options.escapeHTMLUnsafe
+        )
+    }
+
+    private func encodedBytesIterative(
+        options: JSONEncodingOptions = .rfc8259,
+        initialDepth: Int = 0
+    ) throws -> [UInt8] {
         // Serialize straight into a value-type `[UInt8]` (no class `JSONWriter` indirection), the same
         // win `JSONValue.encodedBytes` gets: the buffer stays uniquely referenced so each append elides
         // its copy-on-write check. The escape policy rides along in `options`.
@@ -139,7 +288,7 @@ extension JSON {
         let indentUnit = pretty ? options.indent.unitBytes : []
         let escapeSlashes = options.escapeSlashes
         let escapeHTMLUnsafe = options.escapeHTMLUnsafe
-        var stack: [WriteOp] = [.value(self, depth: 0)]
+        var stack: [WriteOp] = [.value(self, depth: initialDepth)]
         while let op = stack.popLast() {
             switch op {
                 case .byte(let b):

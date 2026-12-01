@@ -1,4 +1,6 @@
 public import AemiJSONEngine
+import AemiKernel
+
 #if canImport(FoundationEssentials)
     public import FoundationEssentials
 #else
@@ -42,6 +44,13 @@ extension AemiJSON {
         }
 
         public func encode<T: Encodable>(_ value: T) throws -> Data {
+            if options.nilStrategy == .omit, options.keyOrder != .sorted, !(options.prettyPrinted || prettyPrinted),
+                case .useDefaultKeys = keyEncodingStrategy, let fast = value as? any AemiJSONFastEncodable
+            {
+                var w = _JSONByteWriter(capacity: 1024, options: options, maxDepth: maxEncodingDepth)
+                try fast.__adjsonEncode(into: &w)
+                return w.sink.withUnsafeBytes { buf in Data(buf) }
+            }
             let bytes = try encodeToBytes(value)
             let data = Data(bytes)
             EncoderBufferPool.recycle(consume bytes)  // the pool must get the only reference to reuse it
@@ -93,18 +102,9 @@ extension AemiJSON {
             var keyStrategyActive = true
             if case .useDefaultKeys = keyEncodingStrategy { keyStrategyActive = false }
             if !pretty, !keyStrategyActive, let fast = value as? any AemiJSONFastEncodable {
-                var w = _JSONByteWriter(
-                    adopting: EncoderBufferPool.take(),
-                    options: options,
-                    maxDepth: maxEncodingDepth
-                )
-                do {
-                    try fast.__adjsonEncode(into: &w)
-                } catch {
-                    EncoderBufferPool.recycle(w.bytes)
-                    throw error
-                }
-                return w.bytes
+                var w = _JSONByteWriter(capacity: 1024, options: options, maxDepth: maxEncodingDepth)
+                try fast.__adjsonEncode(into: &w)
+                return w.finish()
             }
             let writer = JSONWriter(adopting: EncoderBufferPool.take())
             writer.escapeSlashes = options.escapeSlashes

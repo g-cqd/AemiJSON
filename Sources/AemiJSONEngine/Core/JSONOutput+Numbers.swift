@@ -64,37 +64,10 @@ extension JSONOutput {
     /// decimal↔exponential threshold is `n > 21` / `n ≤ -6`). Reuses Swift's shortest digits via
     /// `withShortestDigits(_:_:)` (internal) and only re-renders their placement. Caller handles non-finite.
     public static func appendECMANumber(_ v: Double, to bytes: inout [UInt8]) {
-        unsafe withShortestDigits(v) { negative, digits, pointPos in
-            let k = digits.count
-            if k == 0 {  // zero — ECMA renders `-0` as `0`, so no sign
-                bytes.append(0x30)
-                return
-            }
-            let n = pointPos
-            if negative { bytes.append(0x2D) }
-            if k <= n, n <= 21 {
-                for x in 0 ..< k { bytes.append(unsafe digits[x]) }
-                for _ in 0 ..< (n - k) { bytes.append(0x30) }
-            } else if n > 0, n <= 21 {
-                for x in 0 ..< n { bytes.append(unsafe digits[x]) }
-                bytes.append(0x2E)
-                for x in n ..< k { bytes.append(unsafe digits[x]) }
-            } else if n > -6, n <= 0 {
-                bytes.append(0x30)
-                bytes.append(0x2E)
-                for _ in 0 ..< (-n) { bytes.append(0x30) }
-                for x in 0 ..< k { bytes.append(unsafe digits[x]) }
-            } else {
-                bytes.append(unsafe digits[0])
-                if k > 1 {
-                    bytes.append(0x2E)
-                    for x in 1 ..< k { bytes.append(unsafe digits[x]) }
-                }
-                bytes.append(0x65)  // 'e'
-                let e = n - 1
-                bytes.append(e >= 0 ? 0x2B : 0x2D)
-                appendInteger(abs(e), to: &bytes)
-            }
+        withUnsafeTemporaryAllocation(of: UInt8.self, capacity: 32) { buf in
+            guard let base = buf.baseAddress else { return }
+            let len = unsafe DecimalFormat.writeECMADouble(v, to: base)
+            unsafe bytes.append(contentsOf: UnsafeBufferPointer(start: base, count: len))
         }
     }
 

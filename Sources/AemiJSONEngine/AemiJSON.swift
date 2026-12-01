@@ -13,8 +13,12 @@ public enum AemiJSON {
             try bytes.withUnsafeBufferPointer {
                 bp -> Result<(slots: ContiguousArray<UInt64>, spans: ContainerSpans), JSONError> in
                 guard let base = bp.baseAddress else { return .failure(.unexpectedEndOfInput) }
-                var builder = unsafe TapeBuilder(base, bp.count, options: options)
-                return Result { () throws(JSONError) in try builder.build() }
+                do throws(JSONError) {
+                    let builder = unsafe TapeBuilder(base, bp.count, options: options)
+                    return .success(try builder.build())
+                } catch {
+                    return .failure(error)
+                }
             }
             .get()
         AemiJSON.Metrics.record(bytes: bytes.count)

@@ -17,35 +17,31 @@ extension TapeBuilder {
         var j = start
         var esc: UInt64 = 0
         while j < n {
-            let remaining = n - j
-            if remaining >= Self.kernelStringScanMinBytes {
-                // Long run: SIMD fast-forward (runtime-dispatched — NEON/dotprod on arm64, SSE2/SSE4.2/
-                // AVX2 on x86-64) to the first stop byte. Its stop-set is identical to `stringStopMask`
-                // (control `< 0x20`, non-ASCII `>= 0x80`, quote, backslash), so the accepted grammar is
-                // unchanged; only the fast-forward is wider than the 8-byte SWAR below.
-                j += unsafe AemiKernels.indexOfStringStop(
+            // Inline 8-byte SWAR front (up to 32 bytes = 4 words) before calling the SIMD kernel:
+            // short keys/strings ("id", "name", URLs < 32B) finish inline with zero cross-module call
+            // overhead; longer runs hand off to NEON/AVX2/SSE2 (`AemiKernels.indexOfStringStop`).
+            let swarEnd = min(j &+ 32, n)
+            var hitInSWAR = false
+            while j &+ 8 <= swarEnd {
+                let word = UInt64(
+                    littleEndian: unsafe UnsafeRawPointer(p + j).loadUnaligned(as: UInt64.self)
+                )
+                let mask = Self.stringStopMask(word)
+                if mask == 0 {
+                    j &+= 8
+                    continue
+                }
+                j &+= mask.trailingZeroBitCount >> 3
+                hitInSWAR = true
+                break
+            }
+            if !hitInSWAR, n &- j >= Self.kernelStringScanMinBytes {
+                j &+= unsafe AemiKernels.indexOfStringStop(
                     base: p + j,
-                    count: remaining,
+                    count: n &- j,
                     quote: 0x22,
                     escape: 0x5C
                 )
-            } else {
-                // Short remainder: the inline 8-byte SWAR fast-forward (no call overhead), exactly as
-                // before. This size gate (like `UTF8Validation.simdMinBytes`) keeps short JSON strings —
-                // the common case — on the branch-predictable inline path, so the kernel can never
-                // regress them. Only whole words inside the buffer are loaded (`j + 8 <= n`).
-                while j + 8 <= n {
-                    let word = UInt64(
-                        littleEndian: unsafe UnsafeRawPointer(p + j).loadUnaligned(as: UInt64.self)
-                    )
-                    let mask = Self.stringStopMask(word)
-                    if mask == 0 {
-                        j += 8
-                        continue
-                    }
-                    j += mask.trailingZeroBitCount >> 3  // first stop byte (its 0x80 bit, /8)
-                    break
-                }
             }
             guard j < n else { break }
             let c = unsafe p[j]
@@ -135,6 +131,7 @@ extension TapeBuilder {
     // `isInt` flag), tuned for throughput. It is a separate implementation of the same grammar the
     // resumable SAX scanner (`JSONNumber.scanLexeme`, Core/Tokenizer.swift) enforces;
     // `NumberGrammarParityTests` binds the two to the same accepted language.
+    @inline(__always)
     mutating func scanNumber() throws(JSONError) {
         let start = i
         var isInt: UInt64 = 1
@@ -187,34 +184,64 @@ extension TapeBuilder {
     }
 
     // RFC 8259: [ '-' ] ( '0' | [1-9][0-9]* ) [ '.' [0-9]+ ] [ (e|E) [+|-] [0-9]+ ]
+    @inline(__always)
     mutating func scanNumberStrict(_ isInt: inout UInt64, start: Int) throws(JSONError) {
-        if unsafe i < n && p[i] == 0x2D { i += 1 }
+        if unsafe i < n && p[i] == 0x2D { i &+= 1 }
         guard i < n else { throw JSONError.invalidNumber(at: start) }
-        if unsafe p[i] == 0x30 {
-            i += 1
+        let first = unsafe p[i]
+        if first == 0x30 {
+            i &+= 1
             if unsafe i < n && isDigit(p[i]) { throw JSONError.invalidNumber(at: start) }  // no leading zero
-        } else if unsafe p[i] >= 0x31 && p[i] <= 0x39 {
-            i += 1
-            while unsafe i < n && isDigit(p[i]) { i += 1 }
+        } else if first >= 0x31 && first <= 0x39 {
+            i &+= 1
+            skipDigits()
         } else {
             throw JSONError.invalidNumber(at: start)
         }
         if unsafe i < n && p[i] == 0x2E {
             isInt = 0
-            i += 1
+            i &+= 1
             guard unsafe i < n && isDigit(p[i]) else { throw JSONError.invalidNumber(at: start) }
-            while unsafe i < n && isDigit(p[i]) { i += 1 }
+            i &+= 1
+            skipDigits()
         }
         if unsafe i < n && (p[i] == 0x65 || p[i] == 0x45) {
             isInt = 0
-            i += 1
-            if unsafe i < n && (p[i] == 0x2B || p[i] == 0x2D) { i += 1 }
+            i &+= 1
+            if unsafe i < n && (p[i] == 0x2B || p[i] == 0x2D) { i &+= 1 }
             guard unsafe i < n && isDigit(p[i]) else { throw JSONError.invalidNumber(at: start) }
-            while unsafe i < n && isDigit(p[i]) { i += 1 }
+            i &+= 1
+            skipDigits()
         }
     }
 
-    @inline(__always) func isDigit(_ b: UInt8) -> Bool { b >= 0x30 && b <= 0x39 }
+    /// Fast-forwards `i` past ASCII decimal digits: 8 bytes at a time via SWAR, then scalar tail.
+    @inline(__always)
+    mutating func skipDigits() {
+        while i &+ 8 <= n {
+            let word = UInt64(littleEndian: unsafe UnsafeRawPointer(p + i).loadUnaligned(as: UInt64.self))
+            // Each byte b is in 0x30...0x39 iff (b - 0x30) < 10.
+            // Using SWAR: `((word | (word &+ 0x0606_0606_0606_0606)) & 0xF0F0_F0F0_F0F0_F0F0) == 0x3030_3030_3030_3030`
+            // Wait: standard 8-digit test: `(((word &+ 0x4646_4646_4646_4646) | (word &- 0x3030_3030_3030_3030)) & 0x8080_8080_8080_8080) == 0`
+            // Let's use the exact AemiKernel SWAR byte-range check: `SWAR.lessThan(word, 0x30) | SWAR.greaterThan(word, 0x39)` —
+            // `((word &- 0x3030_3030_3030_3030) | (0x3939_3939_3939_3939 &- word))` has high bit clear in every lane iff 0x30 <= b <= 0x39,
+            // provided no lane is >= 0x80 (handled by `word & 0x8080...`).
+            let hi = word & 0x8080_8080_8080_8080
+            let nonDigit =
+                hi | ((word &- 0x3030_3030_3030_3030) & 0x8080_8080_8080_8080)
+                | ((word &+ 0x4646_4646_4646_4646) & 0x8080_8080_8080_8080)
+            if nonDigit == 0 {
+                i &+= 8
+                continue
+            }
+            // Note: borrow from a lane < 0x30 can only affect higher lanes, NOT the lowest failing lane.
+            // Still, let scalar finish the remaining <= 7 bytes cleanly so there is zero borrow subtlety.
+            break
+        }
+        while unsafe i < n && isDigit(p[i]) { i &+= 1 }
+    }
+
+    @inline(__always) func isDigit(_ b: UInt8) -> Bool { b &- 0x30 < 10 }
 
     mutating func scanLiteral() throws(JSONError) {
         let start = i

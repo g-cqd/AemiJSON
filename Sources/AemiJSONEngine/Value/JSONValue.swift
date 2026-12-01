@@ -1,3 +1,4 @@
+import AemiKernel
 public import OrderedCollections
 
 /// A fully-materialized, mutable JSON value tree. The lazy `JSON` view is read-only
@@ -212,9 +213,14 @@ extension JSONValue {
     /// throws if the tree nests beyond `maxEncodingDepth`. The umbrella `AemiJSON` module adds a
     /// `Data`-returning `encoded()` overload for Foundation interop.
     public func encodedBytes(options: JSONEncodingOptions = .rfc8259) throws -> [UInt8] {
+        if !options.prettyPrinted, options.keyOrder == .declaration {
+            var sink = ByteSink(capacity: 256)
+            try writeCompact(self, into: &sink, depth: 0, options: options)
+            return sink.finish()
+        }
         var bytes: [UInt8] = []
         bytes.reserveCapacity(256)
-        try write(into: &bytes, depth: 0, options: options)
+        try writeIterative(into: &bytes, depth: 0, options: options)
         return bytes
     }
 
@@ -238,73 +244,93 @@ extension JSONValue {
     // path; the recursive fast path hands off at `maxFastDepth` long before reaching it.
     func write(into bytes: inout [UInt8], depth: Int, options: JSONEncodingOptions) throws {
         if !options.prettyPrinted, options.keyOrder == .declaration {
-            try writeCompact(self, into: &bytes, depth: depth, options: options)
+            var sink = ByteSink(capacity: 256)
+            try writeCompact(self, into: &sink, depth: depth, options: options)
+            unsafe sink.withUnsafeBytes { buf in unsafe bytes.append(contentsOf: buf) }
         } else {
             try writeIterative(into: &bytes, depth: depth, options: options)
         }
     }
 
     private func writeCompact(
-        _ value: JSONValue,
-        into bytes: inout [UInt8],
+        _ value: borrowing JSONValue,
+        into sink: inout ByteSink,
         depth: Int,
         options: JSONEncodingOptions
     ) throws {
         switch value {
             case .null:
-                JSONOutput.appendNull(to: &bytes)
+                JSONOutput.appendNull(to: &sink)
             case .bool(let b):
-                JSONOutput.appendBool(b, to: &bytes)
+                JSONOutput.appendBool(b, to: &sink)
             case .int(let i):
-                JSONOutput.appendInteger(i, to: &bytes)
+                JSONOutput.appendInteger(i, to: &sink)
             case .number(let d):
-                try Self.writeNumber(d, into: &bytes, options: options)
+                try JSONOutput.appendDouble(d, options: options, to: &sink)
             case .string(let s):
                 JSONOutput.appendString(
                     s,
-                    to: &bytes,
+                    to: &sink,
                     escapeSlashes: options.escapeSlashes,
                     escapeHTMLUnsafe: options.escapeHTMLUnsafe
                 )
             case .array(let elements):
-                bytes.append(0x5B)
-                var first = true
-                for element in elements {
-                    if !first { bytes.append(0x2C) }
-                    first = false
-                    try writeCompactChild(element, into: &bytes, depth: depth + 1, options: options)
+                sink.append(0x5B)
+                let count = elements.count
+                if count > 0 {
+                    let nextDepth = depth &+ 1
+                    try writeCompactChild(elements[0], into: &sink, depth: nextDepth, options: options)
+                    var k = 1
+                    while k < count {
+                        sink.append(0x2C)
+                        try writeCompactChild(elements[k], into: &sink, depth: nextDepth, options: options)
+                        k &+= 1
+                    }
                 }
-                bytes.append(0x5D)
+                sink.append(0x5D)
             case .object(let members):
-                bytes.append(0x7B)
-                var first = true
-                for (key, member) in members {
-                    if !first { bytes.append(0x2C) }
-                    first = false
-                    JSONOutput.appendString(
-                        key,
-                        to: &bytes,
-                        escapeSlashes: options.escapeSlashes,
-                        escapeHTMLUnsafe: options.escapeHTMLUnsafe
-                    )
-                    bytes.append(0x3A)
-                    try writeCompactChild(member, into: &bytes, depth: depth + 1, options: options)
+                sink.append(0x7B)
+                let count = members.count
+                if count > 0 {
+                    let keys = members.keys
+                    let values = members.values
+                    let nextDepth = depth &+ 1
+                    let escSlashes = options.escapeSlashes
+                    let escHTML = options.escapeHTMLUnsafe
+                    JSONOutput.appendString(keys[0], to: &sink, escapeSlashes: escSlashes, escapeHTMLUnsafe: escHTML)
+                    sink.append(0x3A)
+                    try writeCompactChild(values[0], into: &sink, depth: nextDepth, options: options)
+                    var k = 1
+                    while k < count {
+                        sink.append(0x2C)
+                        JSONOutput.appendString(
+                            keys[k],
+                            to: &sink,
+                            escapeSlashes: escSlashes,
+                            escapeHTMLUnsafe: escHTML
+                        )
+                        sink.append(0x3A)
+                        try writeCompactChild(values[k], into: &sink, depth: nextDepth, options: options)
+                        k &+= 1
+                    }
                 }
-                bytes.append(0x7D)
+                sink.append(0x7D)
         }
     }
 
     @inline(__always)
     private func writeCompactChild(
-        _ value: JSONValue,
-        into bytes: inout [UInt8],
+        _ value: borrowing JSONValue,
+        into sink: inout ByteSink,
         depth: Int,
         options: JSONEncodingOptions
     ) throws {
         if depth >= Self.maxFastDepth {
-            try value.writeIterative(into: &bytes, depth: depth, options: options)
+            var tmp: [UInt8] = []
+            try value.writeIterative(into: &tmp, depth: depth, options: options)
+            sink.append(tmp)
         } else {
-            try writeCompact(value, into: &bytes, depth: depth, options: options)
+            try writeCompact(value, into: &sink, depth: depth, options: options)
         }
     }
 

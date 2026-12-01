@@ -1,4 +1,5 @@
 public import AemiJSONEngine
+
 #if canImport(FoundationEssentials)
     public import FoundationEssentials
 #else
@@ -70,7 +71,13 @@ extension AemiJSON {
         }
 
         public func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
-            try decode(type, from: try AemiJSON.parse(data, options: options))
+            // Zero-copy parse via `Data: ByteSource`: `withDecodeContext` borrows the byte pointer once
+            // for the entire decode, so skipping the `Array(data)` copy saves a full allocation & memcpy
+            // without any per-value existential overhead.
+            func parseZeroCopy<S: ByteSource & Sendable>(_ source: S) throws -> JSONDocument {
+                try AemiJSON.parse(source, options: options)
+            }
+            return try decode(type, from: try parseZeroCopy(data))
         }
 
         public func decode<T: Decodable>(_ type: T.Type, from bytes: [UInt8]) throws -> T {

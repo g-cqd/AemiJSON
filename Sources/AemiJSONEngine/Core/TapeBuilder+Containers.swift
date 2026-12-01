@@ -5,7 +5,7 @@
 extension TapeBuilder {
     // Opens `{`: reserves the container slot; an immediate `}` closes an empty object (a completed
     // value), otherwise pushes a frame and reads the first `key:`.
-    mutating func openObject() throws(JSONError) -> Bool {
+    @inline(__always) mutating func openObject() throws(JSONError) -> Bool {
         if stack.count >= maxDepth { throw JSONError.depthExceeded(at: i) }
         let openIdx = slots.count
         let spanEntry = openSpan(openIdx)
@@ -17,14 +17,15 @@ extension TapeBuilder {
             try closeContainer(openIdx, spanEntry: spanEntry, count: 0, isObject: true)
             return true
         }
-        stack.append(Frame(openIndex: openIdx, spanEntry: spanEntry, count: 0, isObject: true, seenKeys: [:]))
+        stack.append(Frame(openIndex: openIdx, spanEntry: spanEntry, count: 0, isObject: true))
+        if checkDuplicates { seenKeysStack.append([:]) }
         try readKeyColon()
         return false
     }
 
     // Opens `[`: reserves the container slot; an immediate `]` closes an empty array, otherwise pushes
     // a frame for the first element.
-    mutating func openArray() throws(JSONError) -> Bool {
+    @inline(__always) mutating func openArray() throws(JSONError) -> Bool {
         if stack.count >= maxDepth { throw JSONError.depthExceeded(at: i) }
         let openIdx = slots.count
         let spanEntry = openSpan(openIdx)
@@ -36,7 +37,8 @@ extension TapeBuilder {
             try closeContainer(openIdx, spanEntry: spanEntry, count: 0, isObject: false)
             return true
         }
-        stack.append(Frame(openIndex: openIdx, spanEntry: spanEntry, count: 0, isObject: false, seenKeys: [:]))
+        stack.append(Frame(openIndex: openIdx, spanEntry: spanEntry, count: 0, isObject: false))
+        if checkDuplicates { seenKeysStack.append([:]) }
         return false
     }
 
@@ -58,15 +60,15 @@ extension TapeBuilder {
     // Folds a just-completed value into its parent, closing each container the input ends. Returns true
     // when the completed value was the document root (so `parseValue` returns), false when a sibling
     // remains to be parsed.
-    mutating func foldUp(_ initiallyCompleted: Bool) throws(JSONError) -> Bool {
+    @inline(__always) mutating func foldUp(_ initiallyCompleted: Bool) throws(JSONError) -> Bool {
         var completed = initiallyCompleted
         while completed {
             guard !stack.isEmpty else { return true }  // the completed value was the document root
-            stack[stack.count - 1].count += 1
+            let isObject = stack.incrementTopCount()
             skipWS()
             guard i < n else { throw JSONError.unexpectedEndOfInput }
             let sep = unsafe p[i]
-            if stack[stack.count - 1].isObject {
+            if isObject {
                 completed = try foldObjectSeparator(sep)
             } else {
                 completed = try foldArraySeparator(sep)
@@ -77,7 +79,7 @@ extension TapeBuilder {
 
     // After an object member: `,` continues to the next `key:` (or, in JSON5, a trailing `,` before
     // `}` closes the object); `}` closes it. Returns whether the object is now itself a completed value.
-    private mutating func foldObjectSeparator(_ sep: UInt8) throws(JSONError) -> Bool {
+    @inline(__always) private mutating func foldObjectSeparator(_ sep: UInt8) throws(JSONError) -> Bool {
         if sep == 0x2C {
             i += 1
             if json5, trailingCommaClosesContainer(0x7D) {
@@ -97,7 +99,7 @@ extension TapeBuilder {
 
     // After an array element: `,` continues to the next element (or, in JSON5, a trailing `,` before
     // `]` closes the array); `]` closes it. Returns whether the array is now a completed value.
-    private mutating func foldArraySeparator(_ sep: UInt8) throws(JSONError) -> Bool {
+    @inline(__always) private mutating func foldArraySeparator(_ sep: UInt8) throws(JSONError) -> Bool {
         if sep == 0x2C {
             i += 1
             if json5, trailingCommaClosesContainer(0x5D) {
@@ -115,8 +117,9 @@ extension TapeBuilder {
     }
 
     // Pops the top frame and patches its container placeholder with the final count + subtree end.
-    private mutating func closeTopContainer(isObject: Bool) throws(JSONError) {
+    @inline(__always) private mutating func closeTopContainer(isObject: Bool) throws(JSONError) {
         let frame = stack.removeLast()
+        if checkDuplicates { seenKeysStack.removeLast() }
         try closeContainer(frame.openIndex, spanEntry: frame.spanEntry, count: frame.count, isObject: isObject)
     }
 }

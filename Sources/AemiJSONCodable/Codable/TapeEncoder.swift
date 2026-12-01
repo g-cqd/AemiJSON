@@ -1,4 +1,5 @@
 import AemiJSONEngine
+import AemiKernel
 
 #if canImport(FoundationEssentials)
     import FoundationEssentials
@@ -215,11 +216,10 @@ final class EncodeState {
     }
 
     @inline(__always) func encodeFast<F: AemiJSONFastEncodable>(_ fast: F) throws {
-        var bw = _JSONByteWriter(adopting: w.bytes, options: options, maxDepth: maxEncodeDepth)
+        var bw = _JSONByteWriter(capacity: 256, options: options, maxDepth: maxEncodeDepth)
         bw.depth = encodeDepth  // continue the depth count into the fast writer (no reset)
-        w.bytes = []
         try fast.__adjsonEncode(into: &bw)
-        w.bytes = bw.bytes
+        bw.sink.withUnsafeBytes { buf in w.bytes.append(contentsOf: buf) }
     }
 }
 

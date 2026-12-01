@@ -1,4 +1,4 @@
-import AemiKernel
+public import AemiKernel
 
 // Number materialization over a byte range.
 public enum JSONNumber {
@@ -128,8 +128,11 @@ public enum JSONNumber {
         }
     }
 
-    // Generic integer parse with correct overflow handling for any width, signed or
-    // unsigned (negatives accumulate downward so Int.min and UInt.max both work).
+    // Generic integer parse with correct overflow handling for any width, signed or unsigned.
+    // `@inlinable` so `AemiJSONCodable` specializes `Int`/`Int64`/`UInt64` without protocol witness
+    // dispatch on every digit, delegating <= 64-bit decimal paths to `DecimalFormat.parseExactInt64`
+    // and `parseExactUInt64` in `AemiKernel`.
+    @inlinable
     @inline(__always)
     public static func parseInteger<T: FixedWidthInteger>(
         _ p: UnsafePointer<UInt8>,
@@ -137,8 +140,29 @@ public enum JSONNumber {
         _ length: Int,
         _ type: T.Type
     ) -> T? {
-        // Caller owns `p[offset ..< offset + length]` for this call; `p` is read-only and never escapes.
         assert(offset >= 0 && length >= 0, "parseInteger requires a non-negative byte range")
+        guard length > 0 else { return nil }
+        if T.bitWidth <= 64 {
+            if T.isSigned {
+                if let parsed = unsafe DecimalFormat.parseExactInt64(p, offset: offset, length: length) {
+                    return T(exactly: parsed)
+                }
+            } else {
+                if let parsed = unsafe DecimalFormat.parseExactUInt64(p, offset: offset, length: length) {
+                    return T(exactly: parsed)
+                }
+            }
+        }
+        return unsafe parseIntegerSlow(p, offset, length, type)
+    }
+
+    @usableFromInline
+    static func parseIntegerSlow<T: FixedWidthInteger>(
+        _ p: UnsafePointer<UInt8>,
+        _ offset: Int,
+        _ length: Int,
+        _ type: T.Type
+    ) -> T? {
         var idx = offset
         let end = offset + length
         guard idx < end else { return nil }
@@ -151,8 +175,6 @@ public enum JSONNumber {
             idx += 1
         }
         guard idx < end else { return nil }
-        // JSON5 hex literal `0x…` (only emitted in json5 mode — a strict/lenient integer token never
-        // starts with `0x`, so this is a single predictable branch off the common decimal path).
         if unsafe p[idx] == 0x30, idx + 1 < end, unsafe p[idx + 1] == 0x78 || p[idx + 1] == 0x58 {
             return unsafe parseHexInteger(p, idx + 2, end, neg, T.self)
         }

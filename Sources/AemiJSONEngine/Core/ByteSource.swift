@@ -43,14 +43,16 @@ extension AemiJSON {
                 raw -> Result<(slots: ContiguousArray<UInt64>, spans: ContainerSpans, count: Int), JSONError> in
                 guard raw.count > 0, let rawBase = raw.baseAddress else { return .failure(.unexpectedEndOfInput) }
                 guard UInt64(raw.count) <= 0xFFFF_FFFF else { return .failure(.documentTooLarge) }
-                var builder = unsafe TapeBuilder(
-                    rawBase.assumingMemoryBound(to: UInt8.self),
-                    raw.count,
-                    options: options
-                )
-                return Result { () throws(JSONError) in
+                do throws(JSONError) {
+                    let builder = unsafe TapeBuilder(
+                        rawBase.assumingMemoryBound(to: UInt8.self),
+                        raw.count,
+                        options: options
+                    )
                     let tape = try builder.build()
-                    return (tape.slots, tape.spans, raw.count)
+                    return .success((tape.slots, tape.spans, raw.count))
+                } catch {
+                    return .failure(error)
                 }
             }
             .get()

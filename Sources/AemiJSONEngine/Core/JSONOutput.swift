@@ -40,12 +40,7 @@ public enum JSONOutput {
 
     @inlinable
     public static func appendInteger<T: FixedWidthInteger>(_ v: T, to bytes: inout [UInt8]) {
-        if v == 0 {
-            bytes.append(0x30)
-            return
-        }
-        if T.isSigned && v < 0 { bytes.append(0x2D) }
-        appendMagnitude(v.magnitude, to: &bytes)
+        DecimalFormat.appendInteger(v, to: &bytes)
     }
 
     @inlinable
