@@ -2,6 +2,8 @@ import Foundation
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 private func parses(_ s: String, _ options: JSONParseOptions = .strict) -> Bool {
     (try? AemiJSON.parse(s, options: options)) != nil

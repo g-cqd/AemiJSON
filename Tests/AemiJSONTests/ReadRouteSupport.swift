@@ -2,6 +2,8 @@ import OrderedCollections
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 // One document, every way AemiJSON can read it. The tape parser, the pull reader and the push reader are
 // three implementations of one grammar (`Tokenizer.swift` says so, and the parity suites bind them); a

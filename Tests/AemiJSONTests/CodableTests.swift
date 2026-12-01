@@ -2,6 +2,8 @@ import Foundation
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 private struct Inner: Codable, Equatable {
     var k: String

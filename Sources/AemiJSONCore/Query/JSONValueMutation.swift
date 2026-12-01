@@ -1,3 +1,4 @@
+public import AemiJSONEngine
 import OrderedCollections
 
 // RFC 6901 JSON Pointer access and the tree-mutation primitives behind JSON Patch

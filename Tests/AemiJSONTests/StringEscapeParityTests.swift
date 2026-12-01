@@ -1,6 +1,8 @@
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 // Like the number grammar, the string/escape/identifier grammar is enforced twice: the tape
 // `Scanner` (scanString / validateEscape / scanStringJSON5 / scanIdentifierKeyJSON5) and the resumable

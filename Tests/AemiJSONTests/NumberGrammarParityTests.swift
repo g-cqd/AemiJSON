@@ -1,6 +1,8 @@
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 // The JSON number grammar is exercised by two engines: the tape `Scanner` (which classifies int vs
 // double inline) and the shared `JSONNumber` lexeme scanner behind the SAX readers. They must accept

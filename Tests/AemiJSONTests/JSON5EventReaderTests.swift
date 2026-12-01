@@ -2,6 +2,8 @@ import OrderedCollections
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 // JSON5 support in the pull SAX reader (JSONEventReader), validated against the tape parser as the
 // oracle: the same JSON5 document, parsed both ways, must produce the same value.

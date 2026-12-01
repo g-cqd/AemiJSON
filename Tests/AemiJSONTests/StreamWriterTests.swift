@@ -2,6 +2,8 @@ import Foundation
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 private func emit(_ build: (inout JSONStreamWriter) -> Void, options: JSONEncodingOptions = .javaScript) -> String {
     var w = JSONStreamWriter(options: options)

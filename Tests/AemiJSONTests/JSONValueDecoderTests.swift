@@ -2,6 +2,8 @@ import Foundation
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 struct JSONValueDecoderTests {
     private struct Sample: Codable, Equatable {

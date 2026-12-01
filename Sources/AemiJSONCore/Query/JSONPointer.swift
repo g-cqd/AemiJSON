@@ -1,3 +1,4 @@
+public import AemiJSONEngine
 /// Errors from parsing or resolving a JSON Pointer (RFC 6901) or Relative JSON Pointer.
 /// Distinct from `JSONPatchError` so the addressing layer doesn't depend on the patch layer.
 public enum JSONPointerError: Error, Sendable, Equatable {

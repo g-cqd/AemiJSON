@@ -3,6 +3,8 @@ import Foundation
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 // Parity oracle for numbers: the same JSON, decoded through every path — raw bytes, a `JSONValue`
 // tree, and the `@JSONCodable` fast path — must agree with each other and (where the representation

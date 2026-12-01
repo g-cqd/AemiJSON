@@ -2,6 +2,8 @@ import Foundation
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 // Roadmap 0003. The writer's buffer and the encode state's frame stacks are exempt from the run-time exclusivity check, on the argument
 // that every access is a short in-place append or bump that never spans a call into user code. These encodes re-enter the encoder from

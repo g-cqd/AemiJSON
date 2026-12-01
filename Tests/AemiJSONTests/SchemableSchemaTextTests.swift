@@ -3,6 +3,8 @@ import OrderedCollections
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 // Acceptance + feature coverage for the MCP-grade `@Schemable` schema text: per-field descriptions,
 // string enums, numeric bounds, draft-07 `$schema`, and the public `jsonSchemaText` accessor. The

@@ -1,6 +1,7 @@
 import Testing
 
 @testable import AemiJSONCore
+@testable import AemiJSONEngine
 
 // The number fast paths hold a decimal significand in an integer, which limits them to 19 significant
 // digits for `Double` and 7 for `Float`. Zeros that only pad the number — before the first significant

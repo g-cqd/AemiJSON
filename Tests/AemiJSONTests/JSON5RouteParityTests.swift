@@ -1,6 +1,8 @@
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 // The tape parser, the pull reader and the push reader are three scanners for one JSON5 grammar. Rather
 // than spot-check the pieces a fix touched, feed all three every short document over an alphabet built from

@@ -1,3 +1,4 @@
+public import AemiJSONEngine
 /// RFC 6902 JSON Patch: an ordered sequence of operations applied to a `JSONValue`.
 public struct JSONPatch: Sendable {
     public enum Operation: Sendable {

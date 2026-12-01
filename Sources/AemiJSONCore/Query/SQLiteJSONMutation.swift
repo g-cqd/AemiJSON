@@ -1,3 +1,4 @@
+public import AemiJSONEngine
 import OrderedCollections
 
 // SQLite-dialect tree mutation: json_set / json_insert / json_replace / json_remove keyed by a

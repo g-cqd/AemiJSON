@@ -2,6 +2,8 @@ import AemiTestKit
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 // Property-based parity between AemiJSON's dual recursive/iterative paths. `JSONValue` materialization
 // (`materialize` ↔ `buildIteratively`) and serialization (`writeCompact` ↔ `writeIterative`) switch

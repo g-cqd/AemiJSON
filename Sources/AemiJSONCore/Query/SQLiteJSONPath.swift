@@ -1,3 +1,4 @@
+public import AemiJSONEngine
 /// Errors from parsing a SQLite-dialect JSON path. A *missing* path (one that is
 /// syntactically valid but resolves to nothing) is not an error — `evaluate` returns a
 /// missing `JSON` sentinel for that, mirroring `json_extract`'s NULL result.

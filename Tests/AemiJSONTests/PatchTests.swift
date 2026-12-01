@@ -2,6 +2,8 @@ import Foundation
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 private func jv(_ s: String) -> JSONValue { try! JSONValue(parsing: s) }
 private func applyPatch(_ patch: String, to target: String) throws -> JSONValue {

@@ -4,6 +4,8 @@ import OrderedCollections
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 @Test func parseDoubleMatchesDoubleStringBitExact() {
     func adj(_ s: String) -> Double {

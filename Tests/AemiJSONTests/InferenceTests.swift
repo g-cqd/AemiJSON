@@ -3,6 +3,8 @@ import Foundation
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 @Test func infersSchemaFromSamplesWithRequiredIntersection() throws {
     let samples = [

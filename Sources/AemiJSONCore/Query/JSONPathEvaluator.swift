@@ -1,3 +1,4 @@
+public import AemiJSONEngine
 import AemiRegex
 
 // Memoizes absolute (`$`-rooted) sub-query results within a single filter application. Such a query

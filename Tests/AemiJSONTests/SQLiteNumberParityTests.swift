@@ -1,6 +1,8 @@
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 // Parse / number-classification parity with SQLite (`.strict`, i.e. standard non-I-JSON).
 //

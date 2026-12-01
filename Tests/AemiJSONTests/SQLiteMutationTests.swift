@@ -1,6 +1,8 @@
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 // Parity of `JSONValue.setting(_:to:mode:)` / `removing(_:)` with SQLite's json_set / json_insert /
 // json_replace / json_remove. Expected outputs were generated from `sqlite3 :memory:` (3.54.0).

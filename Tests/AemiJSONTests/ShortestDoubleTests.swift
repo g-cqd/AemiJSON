@@ -2,6 +2,7 @@ import AemiTestKit
 import Testing
 
 @testable import AemiJSONCore
+@testable import AemiJSONEngine
 
 // The shortest-Double formatter (`JSONShortest`) is correct **by construction** (the digit count is the
 // smallest precision whose rounding round-trips). These tests are the gate: every finite double must

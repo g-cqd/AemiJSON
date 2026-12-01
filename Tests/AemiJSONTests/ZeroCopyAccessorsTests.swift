@@ -1,6 +1,8 @@
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 // Phase 1 content-pipeline capabilities: alloc-free compare, zero-copy span, ECMAScript number
 // string, borrowed-buffer parse, and the generic JS-semantics accessors (isTruthy / jsString).

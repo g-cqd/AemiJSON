@@ -2,6 +2,8 @@ import Foundation
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 private func schema(_ s: String) -> JSONSchema { try! JSONSchema(parsing: s) }
 private func valid(_ schema: JSONSchema, _ json: String) -> Bool { schema.isValid(try! AemiJSON.parse(json).root) }

@@ -1,6 +1,8 @@
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 // RFC 8259 §8.1 lets a parser ignore a leading UTF-8 byte-order mark, and the tape parser, `JSONDecoder` and
 // Foundation all do. The pull and push readers did not, so the same bytes were a document to one scanner and

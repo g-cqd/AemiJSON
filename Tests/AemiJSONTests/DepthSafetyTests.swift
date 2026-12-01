@@ -3,6 +3,8 @@ import Foundation
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 // Depth-safety: AemiJSON's iterative paths (parse / lazy nav / SAX / JSONPath descent) handle nesting
 // far beyond Foundation's hard 512 cap, while the unavoidably recursive Codable decoder now *fails

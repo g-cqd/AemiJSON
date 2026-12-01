@@ -3,6 +3,8 @@ import Synchronization
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 // Custom key strategies (AemiJSON's `(String) -> String` form) plus the fix that routes the
 // @JSONCodable fast path through the generic coders whenever a key strategy is active — so any key

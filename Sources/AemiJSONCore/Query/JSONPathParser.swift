@@ -1,3 +1,4 @@
+import AemiJSONEngine
 /// An error from parsing an RFC 9535 JSONPath expression, located by UTF-8 byte `position`.
 import AemiKernel
 

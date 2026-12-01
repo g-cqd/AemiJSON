@@ -1,4 +1,4 @@
-public import AemiJSONCore
+public import AemiJSONEngine
 internal import AemiRuntime
 internal import Synchronization
 

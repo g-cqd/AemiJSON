@@ -2,6 +2,8 @@ import Foundation
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 /// Correctness gate for the fast ISO 8601 date parser. The contract is that `DateDataDecoding.iso8601`
 /// is byte-identical to Foundation's `Date(_, strategy: .iso8601)` for *every* input — the fast path

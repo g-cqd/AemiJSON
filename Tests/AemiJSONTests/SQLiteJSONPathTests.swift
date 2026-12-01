@@ -3,6 +3,8 @@ import Foundation
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 private func doc(_ s: String) -> JSON { try! AemiJSON.parse(s).root }
 

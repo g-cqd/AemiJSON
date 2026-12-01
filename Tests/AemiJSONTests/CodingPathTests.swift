@@ -2,6 +2,8 @@ import Foundation
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 // Roadmap 0005. A decoding or encoding error carries the coding path Foundation gives: the path from the root to the value at fault, with
 // array positions as integer keys and, under a key strategy, the type's own keys. Every case decodes or encodes with both and compares.

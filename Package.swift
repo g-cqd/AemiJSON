@@ -84,6 +84,9 @@ let package = Package(
     ],
     products: [
         .library(name: "AemiJSON", targets: ["AemiJSON"]),
+        .library(name: "AemiJSONEngine", targets: ["AemiJSONEngine"]),
+        .library(name: "AemiJSONCodable", targets: ["AemiJSONCodable"]),
+        .library(name: "AemiJSONSchema", targets: ["AemiJSONSchema"]),
         .library(name: "AemiJSONCore", targets: ["AemiJSONCore"]),
         .library(name: "AemiJSONRPC", targets: ["AemiJSONRPC"]),
         .library(name: "ADJSON", targets: ["ADJSON"]),
@@ -104,23 +107,42 @@ let package = Package(
             swiftSettings: strictSettings
         ),
         .target(
-            name: "AemiJSONCore",
-            dependencies: [orderedCollections, aemiKernel, aemiKernels, aemiRegex],
+            name: "AemiJSONEngine",
+            dependencies: [orderedCollections, aemiKernel, aemiKernels],
             swiftSettings: kernelSettings
         ),
         .target(
-            name: "AemiJSON",
+            name: "AemiJSONCore",
+            dependencies: ["AemiJSONEngine", orderedCollections, aemiKernel, aemiKernels, aemiRegex],
+            swiftSettings: kernelSettings
+        ),
+        .target(
+            name: "AemiJSONCodable",
             dependencies: [
-                "AemiJSONCore", "AemiJSONMacros", orderedCollections, aemiKernel, aemiKernels, aemiRegex,
+                "AemiJSONEngine", "AemiJSONMacros", orderedCollections, aemiKernel, aemiKernels,
                 .product(name: "AemiRuntime", package: "Aemi")
             ],
             swiftSettings: strictSettings,
             plugins: aemijsonBuildPlugins
         ),
         .target(
+            name: "AemiJSONSchema",
+            dependencies: [
+                "AemiJSONEngine", "AemiJSONCodable", "AemiJSONMacros", orderedCollections, aemiRegex
+            ],
+            swiftSettings: strictSettings,
+            plugins: aemijsonBuildPlugins
+        ),
+        .target(
+            name: "AemiJSON",
+            dependencies: ["AemiJSONCore", "AemiJSONCodable", "AemiJSONSchema", orderedCollections],
+            swiftSettings: strictSettings,
+            plugins: aemijsonBuildPlugins
+        ),
+        .target(
             name: "AemiJSONRPC",
             dependencies: [
-                "AemiJSONCore", orderedCollections, aemiKernels, .product(name: "AemiRuntime", package: "Aemi")
+                "AemiJSONEngine", orderedCollections, aemiKernels, .product(name: "AemiRuntime", package: "Aemi")
             ],
             swiftSettings: strictSettings + [.strictMemorySafety()],
             plugins: aemijsonBuildPlugins
@@ -142,6 +164,10 @@ let package = Package(
             name: "AemiJSONTests",
             dependencies: [
                 "AemiJSON",
+                "AemiJSONEngine",
+                "AemiJSONCodable",
+                "AemiJSONSchema",
+                "AemiJSONCore",
                 .product(name: "AemiTestKit", package: "Aemi"),
                 .product(name: "SwiftSyntaxMacrosTestSupport", package: "swift-syntax")
             ],

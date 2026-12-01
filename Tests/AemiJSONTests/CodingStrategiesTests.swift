@@ -3,6 +3,8 @@ import Foundation
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 private struct DateBox: Codable, Equatable { var when: Date }
 private struct DataBox: Codable, Equatable { var blob: Data }

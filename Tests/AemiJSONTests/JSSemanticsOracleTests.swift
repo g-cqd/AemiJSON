@@ -4,6 +4,8 @@
     import Testing
 
     @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
     // Validate the JS-semantics accessors against JavaScriptCore — WebKit's production JavaScript
     // engine — which is the authoritative oracle for ECMAScript coercion. Apple-platforms only (there

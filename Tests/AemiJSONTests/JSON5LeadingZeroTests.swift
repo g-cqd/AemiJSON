@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 @testable import AemiJSONCore
+@testable import AemiJSONEngine
 
 // JSON5 numbers follow the ECMAScript 5.1 NumericLiteral grammar, where a DecimalIntegerLiteral is `0` or
 // a non-zero digit followed by digits. `01`, `00`, `-01` and `01.5` are therefore not JSON5 numbers, and

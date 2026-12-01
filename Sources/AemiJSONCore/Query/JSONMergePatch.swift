@@ -1,3 +1,4 @@
+public import AemiJSONEngine
 import OrderedCollections
 
 /// RFC 7396 JSON Merge Patch. A patch that is an object recursively merges into the

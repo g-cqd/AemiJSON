@@ -1,6 +1,8 @@
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 private func events(_ s: String, options: JSONParseOptions = .strict) throws -> [JSONEvent] {
     var reader = JSONEventReader(s, options: options)

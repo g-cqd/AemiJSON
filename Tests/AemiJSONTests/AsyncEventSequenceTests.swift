@@ -2,6 +2,8 @@ import AemiTestKit
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 // A minimal `AsyncSequence` of bytes for driving `JSONEventAsyncSequence` in tests.
 private struct ByteStream: AsyncSequence, Sendable {

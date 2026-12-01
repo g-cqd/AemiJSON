@@ -2,6 +2,7 @@ import AemiTestKit
 import Testing
 
 @testable import AemiJSONCore
+@testable import AemiJSONEngine
 
 // The string scanners fast-forward eight bytes at a time with SWAR stop-masks and read only the first
 // flagged lane. That is all the masks promise: zero when no byte of the word stops the scan, else the

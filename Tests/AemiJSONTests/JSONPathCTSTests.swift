@@ -2,6 +2,8 @@ import Foundation
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 // The CTS corpus is vendored on demand (run `scripts/fetch-fixtures.sh`); locate it once so the
 // test can be *skipped* — not silently passed — when it is absent.

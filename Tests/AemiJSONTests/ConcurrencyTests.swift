@@ -3,6 +3,8 @@ import Synchronization
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 private struct Row: Codable, Equatable, Sendable {
     var id: Int

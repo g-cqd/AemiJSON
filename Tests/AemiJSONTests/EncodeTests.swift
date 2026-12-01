@@ -4,6 +4,8 @@ import OrderedCollections
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 private struct Pt: Codable, Equatable {
     var x: Int

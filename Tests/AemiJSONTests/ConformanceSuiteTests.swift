@@ -2,6 +2,8 @@ import Foundation
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 // Runs Nicolas Seriot's JSONTestSuite ("Parsing JSON is a Minefield"):
 //   y_*  MUST parse,  n_*  MUST be rejected,  i_*  implementation-defined (recorded).

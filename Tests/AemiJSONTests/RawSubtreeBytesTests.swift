@@ -2,6 +2,8 @@ import Foundation
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 private let spanOptions: JSONParseOptions = {
     var options = JSONParseOptions.strict

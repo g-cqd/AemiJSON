@@ -1,4 +1,4 @@
-public import AemiJSONCore
+public import AemiJSONEngine
 internal import OrderedCollections
 
 /// A request's id: JSON-RPC 2.0 allows an integer or a string.

@@ -1,3 +1,4 @@
+import AemiJSONEngine
 import AemiRegex
 
 // RFC 9535 filter-expression sub-language for `JSONPathParser` — the precedence-climbing recursive

@@ -4,6 +4,7 @@ import Foundation
 import Testing
 
 @testable import AemiJSONCore
+@testable import AemiJSONEngine
 
 // `duplicateKeys: .throwError` is how a consumer asks for a repeated key to be an error. The scanner used to
 // hash and compare the raw, still-escaped key bytes, so two spellings of one key (`a` and `\u0061`) went

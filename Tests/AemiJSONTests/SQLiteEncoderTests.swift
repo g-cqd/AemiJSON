@@ -1,6 +1,8 @@
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 // Byte-for-byte parity of `NumberFormat.sqlitePrintfG` (the `.sqlite` preset) with SQLite's JSON
 // output. Expected strings were generated from `sqlite3 :memory: "SELECT json_quote(<v>);"` on

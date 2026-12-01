@@ -3,6 +3,8 @@ import Synchronization
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 // Roadmap 0004. The generic encoder allocated a class per encoded value (about half of a Codable encode's mallocs): the `Encoder` handed to
 // `encode(to:)` is now a value that fits an existential's inline buffer, with its container state kept by the encode. These pin the

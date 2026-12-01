@@ -1,8 +1,8 @@
-// The umbrella `AemiJSON` module layers Foundation interop, Codable, Schema, and the
-// macro surface on top of the Foundation-free `AemiJSONCore` engine. Re-export the core
-// so `import AemiJSON` exposes the engine and umbrella types together as one flat public API.
-@_exported import AemiJSONCore
-// `JSONValue.object` is an `OrderedDictionary`, so re-export `OrderedCollections` too: an
-// `import AemiJSON` consumer can then pattern-match and manipulate `.object` payloads without a
-// separate import. (`AemiJSONCore`-only consumers import `OrderedCollections` themselves.)
-@_exported import OrderedCollections
+// The umbrella `AemiJSON` module layers Foundation interop, Codable (`AemiJSONCodable`),
+// Schema (`AemiJSONSchema`), and the query/core engine (`AemiJSONCore`) into one flat API.
+// Codable-only consumers that do not need JSONPath or JSON Schema can depend directly on
+// `AemiJSONCodable` (which does not link `AemiRegex`).
+@_exported public import AemiJSONCodable
+@_exported public import AemiJSONCore
+@_exported public import AemiJSONSchema
+@_exported public import OrderedCollections

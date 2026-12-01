@@ -1,3 +1,4 @@
+public import AemiJSONEngine
 import OrderedCollections
 
 // SQLite JSON1-dialect functions layered on `SQLiteJSONPath`. Read accessors operate on the lazy

@@ -2,6 +2,8 @@ import Foundation
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 // Property-based robustness ("fuzz lite"): throw large volumes of random, mutated, and structured
 // garbage at every untrusted-input entry point and assert nothing traps. The parser is iterative and

@@ -3,6 +3,8 @@ import Foundation
 import Testing
 
 @testable import AemiJSON
+@testable import AemiJSONCodable
+@testable import AemiJSONSchema
 
 // Roadmap 0002. `Decodable` asks for keys in declaration order, which is usually the document's order. A lookup that starts from the
 // object's first member every time costs O(k²) comparisons for an object of k keys; one that starts where the previous key was found
