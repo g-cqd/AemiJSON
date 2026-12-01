@@ -17,32 +17,7 @@ extension TapeBuilder {
         var j = start
         var esc: UInt64 = 0
         while j < n {
-            // Inline 8-byte SWAR front (up to 32 bytes = 4 words) before calling the SIMD kernel:
-            // short keys/strings ("id", "name", URLs < 32B) finish inline with zero cross-module call
-            // overhead; longer runs hand off to NEON/AVX2/SSE2 (`AemiKernels.indexOfStringStop`).
-            let swarEnd = min(j &+ 32, n)
-            var hitInSWAR = false
-            while j &+ 8 <= swarEnd {
-                let word = UInt64(
-                    littleEndian: unsafe UnsafeRawPointer(p + j).loadUnaligned(as: UInt64.self)
-                )
-                let mask = Self.stringStopMask(word)
-                if mask == 0 {
-                    j &+= 8
-                    continue
-                }
-                j &+= mask.trailingZeroBitCount >> 3
-                hitInSWAR = true
-                break
-            }
-            if !hitInSWAR, n &- j >= Self.kernelStringScanMinBytes {
-                j &+= unsafe AemiKernels.indexOfStringStop(
-                    base: p + j,
-                    count: n &- j,
-                    quote: 0x22,
-                    escape: 0x5C
-                )
-            }
+            advanceToStringStop(&j)
             guard j < n else { break }
             let c = unsafe p[j]
             if c == 0x22 { break }
@@ -74,6 +49,28 @@ extension TapeBuilder {
         guard length <= Slot.maxLength else { throw JSONError.documentTooLarge }
         slots.append(Slot.scalar(JSONKind.string.rawValue, offset: start, length: length, flags: esc))
         i = j + 1
+    }
+
+    /// Advances `j` to the next string stop byte (`"`, `\`, `< 0x20`, `>= 0x80`): 32-byte inline
+    /// SWAR front for short keys/values, then NEON/AVX2/SSE2 (`AemiKernels.indexOfStringStop`).
+    @inline(__always)
+    func advanceToStringStop(_ j: inout Int) {
+        let swarEnd = min(j &+ 32, n)
+        var hit = false
+        while j &+ 8 <= swarEnd {
+            let word = UInt64(littleEndian: unsafe UnsafeRawPointer(p + j).loadUnaligned(as: UInt64.self))
+            let mask = Self.stringStopMask(word)
+            if mask == 0 {
+                j &+= 8
+                continue
+            }
+            j &+= mask.trailingZeroBitCount >> 3
+            hit = true
+            break
+        }
+        if !hit, n &- j >= Self.kernelStringScanMinBytes {
+            j &+= unsafe AemiKernels.indexOfStringStop(base: p + j, count: n &- j, quote: 0x22, escape: 0x5C)
+        }
     }
 
     // Minimum remaining bytes for the SIMD string-stop kernel to beat the inline SWAR scan; below it
