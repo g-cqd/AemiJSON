@@ -68,6 +68,8 @@ struct JSONValueDecoderImpl: Decoder {
             return decimal
         }
         if type == URL.self {
+            // The keyed `{relative, base}` form, which this library wrote before URLs became strings, still reads.
+            if case .object = value { return try T(from: child(value, codingPath)) }
             guard case .string(let s) = value else {
                 throw typeMismatch(URL.self, value, codingPath)
             }

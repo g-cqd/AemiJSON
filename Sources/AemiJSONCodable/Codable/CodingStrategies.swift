@@ -352,8 +352,13 @@ extension DecodeContext {
     }
 
     /// Decode a `URL` from a JSON string, matching Foundation's `JSONDecoder` (which special-cases `URL` as a
-    /// single string rather than its keyed `{relative, base}` `Codable` representation).
+    /// single string rather than its keyed `{relative, base}` `Codable` representation). The keyed form is still read,
+    /// through `URL`'s own `Codable`: it is what this decoder's encoder wrote before URLs became strings, and files
+    /// written then must keep loading.
     func decodeURL(at index: Int) throws -> URL {
+        if Slot.tag(slot(index)) == JSONKind.object.rawValue {
+            return try URL(from: TapeDecoder(ctx: self, index: index, codingPath: []))
+        }
         guard let s = string(index) else {
             throw DecodingError.typeMismatch(
                 URL.self,
