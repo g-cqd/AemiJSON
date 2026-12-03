@@ -42,12 +42,12 @@ let isNIO = Context.environment["AEMIJSON_NIO"] != nil || Context.environment["A
 
 let aemiDependency: Package.Dependency = .package(
     url: "https://github.com/g-cqd/Aemi.git",
-    revision: "4d4a77442b3362812362877fd2a81cfef5c2fa47"
+    revision: "18e5b940fbde1cbcd013581d7f8c0a50d9400ce6"
 )
 
 var packageDependencies: [Package.Dependency] = [
     aemiDependency,
-    .package(url: "https://github.com/g-cqd/AemiRegex.git", revision: "046a9fb3f3c0a2e419bd12fb650b40665f73cbe3"),
+    .package(url: "https://github.com/g-cqd/AemiRegex.git", revision: "85802c06b16e817d1cc47c2007112b02161bba28"),
     .package(url: "https://github.com/swiftlang/swift-syntax.git", "603.0.0" ..< "605.0.0"),
     .package(url: "https://github.com/apple/swift-collections.git", "1.7.1" ..< "1.8.0")
 ]
