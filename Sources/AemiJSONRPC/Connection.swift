@@ -8,21 +8,48 @@ public protocol JSONRPCSink: Sendable {
     func write(_ bytes: [UInt8]) async throws
 }
 
-/// What a connection tells the peer about a request it stops waiting for, at its deadline or when its caller is cancelled.
+/// The notification a protocol cancels a request with, both ways: what a connection tells the peer about a request it stops waiting
+/// for, at its deadline or when its caller is cancelled; and, for a connection that serves, which of the peer's requests the peer
+/// cancels, whose work is then cancelled, and what it is answered.
 public struct JSONRPCCancellation: Sendable {
     public let method: String
     public let params: @Sendable (JSONRPCID) -> JSONValue
+    /// The member of the notification's params that names the request the peer cancels.
+    public let idMember: String?
+    /// The answer to a request the peer cancelled, its work's result dropped: LSP's `RequestCancelled`. Nil for a protocol whose
+    /// cancelled requests are not answered (MCP).
+    public let answer: JSONRPCError?
 
-    public init(method: String, params: @escaping @Sendable (JSONRPCID) -> JSONValue) {
+    public init(
+        method: String,
+        idMember: String? = nil,
+        answer: JSONRPCError? = nil,
+        params: @escaping @Sendable (JSONRPCID) -> JSONValue
+    ) {
         self.method = method
+        self.idMember = idMember
+        self.answer = answer
         self.params = params
     }
 
-    /// LSP: `$/cancelRequest` with `{"id": …}`.
-    public static let languageServer = JSONRPCCancellation(method: "$/cancelRequest") { ["id": $0.jsonValue] }
-    /// MCP: `notifications/cancelled` with `{"requestId": …}`.
-    public static let modelContextProtocol = JSONRPCCancellation(method: "notifications/cancelled") {
+    /// LSP: `$/cancelRequest` with `{"id": …}`; a cancelled request is answered with `RequestCancelled` (-32800).
+    public static let languageServer = JSONRPCCancellation(
+        method: "$/cancelRequest",
+        idMember: "id",
+        answer: JSONRPCError(code: JSONRPCError.requestCancelled, message: "the request was cancelled")
+    ) { ["id": $0.jsonValue] }
+    /// MCP: `notifications/cancelled` with `{"requestId": …}`; a cancelled request is not answered.
+    public static let modelContextProtocol = JSONRPCCancellation(
+        method: "notifications/cancelled",
+        idMember: "requestId"
+    ) {
         ["requestId": $0.jsonValue, "reason": "the client stopped waiting"]
+    }
+
+    /// The request a notification from the peer cancels, when it is this cancellation.
+    func cancelled(by notification: JSONRPCNotification) -> JSONRPCID? {
+        guard let idMember, notification.method == method, let params = notification.params else { return nil }
+        return JSONRPCID(params[idMember])
     }
 }
 
@@ -74,9 +101,17 @@ public final class JSONRPCConnection: Sendable {
         case answered(Result<JSON, JSONRPCConnectionError>)
     }
 
+    /// A request of the peer's being worked on: its work, and whether the peer cancelled it.
+    private struct Running {
+        var work: Task<Result<JSONValue, JSONRPCError>, Never>
+        var cancelled = false
+    }
+
     private struct State {
         var nextID: Int64 = 1
         var slots: [Int64: Slot] = [:]
+        /// The peer's requests being worked on, by id, in a connection that serves with a cancellation.
+        var running: [JSONRPCID: Running] = [:]
         /// Set once the peer's output ends: every later request fails at once.
         var closed: JSONRPCConnectionError?
         var closeWaiters: [Int: CheckedContinuation<Void, Never>] = [:]
@@ -272,11 +307,22 @@ public final class JSONRPCConnection: Sendable {
             case .request(let request):
                 if let admit {
                     let work = await admit(request)
-                    group.addTask { await self.write(work(), answering: request) }
+                    guard let cancellation, cancellation.idMember != nil else {
+                        group.addTask { await self.write(work(), answering: request) }
+                        return
+                    }
+                    // Registered on the reader, before the next message, so a cancellation read after the request finds it.
+                    let running = Task { await work() }
+                    state.withLock { $0.running[request.id] = Running(work: running) }
+                    group.addTask { await self.finish(request, running, cancellation) }
                 } else {
                     group.addTask { await self.answer(request) }
                 }
             case .notification(let notification):
+                if admit != nil, let id = cancellation?.cancelled(by: notification) {
+                    cancel(id)
+                    return
+                }
                 await onNotification?(notification)
             case .response(let id, let result):
                 guard case .number(let number) = id else { return }
@@ -289,6 +335,36 @@ public final class JSONRPCConnection: Sendable {
     private func refuse(_ invalid: JSONRPCMessage.Invalid) async {
         guard admit != nil, let body = try? invalid.response() else { return }
         try? await sink.write(framing.frame(body))
+    }
+
+    /// Waits for the work on a request of the peer's, and answers it: with the work's result, or, when the peer cancelled it, as
+    /// `cancellation` answers a cancelled request, or not at all.
+    private func finish(
+        _ request: JSONRPCRequest,
+        _ running: Task<Result<JSONValue, JSONRPCError>, Never>,
+        _ cancellation: JSONRPCCancellation
+    ) async {
+        let outcome = await withTaskCancellationHandler {
+            await running.value
+        } onCancel: {
+            running.cancel()
+        }
+        let cancelled = state.withLock { $0.running.removeValue(forKey: request.id)?.cancelled ?? false }
+        guard cancelled else {
+            await write(outcome, answering: request)
+            return
+        }
+        if let answer = cancellation.answer { await write(.failure(answer), answering: request) }
+    }
+
+    /// Cancels the work on the peer's request `id`; a request already answered, or never asked, is left alone.
+    private func cancel(_ id: JSONRPCID) {
+        let work = state.withLock { state -> Task<Result<JSONValue, JSONRPCError>, Never>? in
+            guard state.running[id] != nil else { return nil }
+            state.running[id]?.cancelled = true
+            return state.running[id]?.work
+        }
+        work?.cancel()
     }
 
     /// Answers a request from the peer.

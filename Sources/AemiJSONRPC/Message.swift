@@ -45,6 +45,8 @@ public struct JSONRPCError: Error, Sendable, Equatable, CustomStringConvertible 
     public static let invalidParams = -32602
     /// An internal JSON-RPC error.
     public static let internalError = -32603
+    /// LSP: the client cancelled the request (`RequestCancelled`).
+    public static let requestCancelled = -32800
 
     public var code: Int
     public var message: String
