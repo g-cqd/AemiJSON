@@ -142,7 +142,8 @@ let package = Package(
         .target(
             name: "AemiJSONRPC",
             dependencies: [
-                "AemiJSONEngine", orderedCollections, aemiKernels, .product(name: "AemiRuntime", package: "Aemi")
+                "AemiJSONEngine", orderedCollections, aemiKernels, .product(name: "AemiRuntime", package: "Aemi"),
+                .product(name: "AemiIO", package: "Aemi")
             ],
             swiftSettings: strictSettings + [.strictMemorySafety()],
             plugins: aemijsonBuildPlugins
