@@ -28,7 +28,7 @@ env:
 jobs:
   ci:
     name: Checks
-    uses: g-cqd/swift-ci/.github/workflows/swift-ci.yml@abf9590af675cbc5f9ac7e1f7a85bb8729d6870a # swift-ci abf9590
+    uses: g-cqd/swift-ci/.github/workflows/swift-ci.yml@b53fa36a3673a39aa0c83359c1bbec84a0d1ef32 # swift-ci b53fa36
     permissions:
       contents: read
       actions: write # a save prunes the caches it replaces
@@ -111,7 +111,7 @@ jobs:
       - name: Setup · Select Xcode
         run: sudo xcode-select -s "$(find /Applications -maxdepth 1 -name 'Xcode_*.app' -print | sort -V | tail -n 1)"
       - name: Setup · Install Swift 6.4.1
-        uses: g-cqd/swift-ci/setup-swift@abf9590af675cbc5f9ac7e1f7a85bb8729d6870a # swift-ci abf9590
+        uses: g-cqd/swift-ci/setup-swift@b53fa36a3673a39aa0c83359c1bbec84a0d1ef32 # swift-ci b53fa36
         with:
           swift-version: "6.4.1"
       - name: Setup · Report Swift Version
@@ -210,7 +210,7 @@ jobs:
   docs:
     name: Documentation
     needs: ci
-    uses: g-cqd/swift-ci/.github/workflows/docs-pages.yml@abf9590af675cbc5f9ac7e1f7a85bb8729d6870a # swift-ci abf9590
+    uses: g-cqd/swift-ci/.github/workflows/docs-pages.yml@b53fa36a3673a39aa0c83359c1bbec84a0d1ef32 # swift-ci b53fa36
     with:
       target: AemiJSON
       hosting-base-path: AemiJSON
@@ -221,7 +221,7 @@ jobs:
 
   scan:
     name: Code Scanning
-    uses: g-cqd/swift-ci/.github/workflows/code-scanning.yml@abf9590af675cbc5f9ac7e1f7a85bb8729d6870a # swift-ci abf9590
+    uses: g-cqd/swift-ci/.github/workflows/code-scanning.yml@b53fa36a3673a39aa0c83359c1bbec84a0d1ef32 # swift-ci b53fa36
     permissions:
       contents: read
       security-events: write
