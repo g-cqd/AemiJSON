@@ -42,7 +42,7 @@ let isNIO = Context.environment["AEMIJSON_NIO"] != nil || Context.environment["A
 
 let aemiDependency: Package.Dependency = .package(
     url: "https://github.com/g-cqd/Aemi.git",
-    revision: "bfd74c8ca7d26531f8d71e6c4635c7370009b3ba"
+    revision: "fc4aa00a20b1449ca9fee6b3143ed62bf17cbb3c"
 )
 
 var packageDependencies: [Package.Dependency] = [
