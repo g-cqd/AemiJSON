@@ -29,17 +29,6 @@ That's the whole learning curve for the common case. Everything else is opt-in.
 - **Lean** — the engine ships as a separate **`AemiJSONCore`** product with *no* Foundation and *no*
   swift-syntax, for dependency-strict consumers. ([Install](#install))
 
-## Migration from ADJSON
-
-The implementation modules are now `AemiJSON` and `AemiJSONCore`. Existing
-`import ADJSON` and `import ADJSONCore` statements remain supported through
-re-export targets, and `ADJSON.parse`, codec names, and protocol conformances
-retain compatibility aliases. There is one implementation behind both names.
-
-The repository is `g-cqd/AemiJSON`; use `AemiJSON` as the package name in product
-dependencies. The former `g-cqd/ADJSON` URL redirects to it. The new products are
-available on `main`; older tags do not contain them.
-
 ## Install
 
 ```swift
@@ -205,7 +194,7 @@ Full guides and the API reference ship as a **Swift DocC** catalog:
 - **Async Streaming**, **JSON5 & Lenient Parsing**, and **swift-nio Interop** for streaming/server use
 - **Architecture & Design Decisions**, **Depth Safety**, and **Benchmarking** for the how and why
 
-The latest documentation is published to **<https://g-cqd.github.io/ADJSON/>** (built and
+The latest documentation is published to **<https://g-cqd.github.io/AemiJSON/>** (built and
 deployed by CI). Build it locally:
 
 ```sh
@@ -236,6 +225,17 @@ Without the fixtures, `swift test` still passes (corpus/conformance cases skip).
 [CONTRIBUTING.md](CONTRIBUTING.md) for the full developer workflow — git hooks, the `AEMIJSON_DEV`
 flag, and build-time lint enforcement.
 
+## Migration from ADJSON
+
+The implementation modules are now `AemiJSON` and `AemiJSONCore`. Existing
+`import ADJSON` and `import ADJSONCore` statements remain supported through
+re-export targets, and `ADJSON.parse`, codec names, and protocol conformances
+retain compatibility aliases. There is one implementation behind both names.
+
+The repository is `g-cqd/AemiJSON`; use `AemiJSON` as the package name in product
+dependencies. The former `g-cqd/ADJSON` URL redirects to it. The new products are
+available on `main`; older tags do not contain them.
+
 ## License
 
 MIT — see [LICENSE](LICENSE). Fetched fixtures (JSONTestSuite, JSONPath CTS, simdjson /
@@ -245,6 +245,7 @@ redistributed in this repository.
 ## Security
 
 See [SECURITY.md](SECURITY.md) for vulnerability reporting.
+
 ## Privacy & Verification
 
 - **Privacy:** `AemiJSON` runs 100% offline with zero network calls, zero telemetry, and zero personal data collection. See [`PRIVACY.md`](PRIVACY.md).
