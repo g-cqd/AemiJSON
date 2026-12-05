@@ -52,7 +52,7 @@ private let untilCancelled: JSONRPCConnection.RequestWork = {
                 #"{"jsonrpc":"2.0","method":"$/cancelRequest","params":{"id":1}}"#
             ])
         )
-        #expect(ContinuousClock.now - started < .seconds(30))
+        #expect(ContinuousClock.now - started < .seconds(30))  // lint:allow verifies cancellation interrupts 60s sleep early
         let responses = written.responses
         #expect(responses.count == 2)
         let cancelled = responses.first { $0.id == .number(1) }
