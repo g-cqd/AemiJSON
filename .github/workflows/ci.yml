@@ -208,75 +208,16 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   docs:
-    name: Documentation · Validate
+    name: Documentation
     needs: ci
-    runs-on: ubuntu-latest
-    container: swift:6.4.1-noble
-    env:
-      AEMIJSON_DEV: "1"
-    steps:
-      - name: Setup · Check Out Sources
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Cache · Restore SwiftPM
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            .build
-            /root/.cache/org.swift.swiftpm
-          key: ${{ github.repository }}-spm-${{ runner.os }}-docs-${{ hashFiles('Package.swift') }}-${{ github.sha }}
-          restore-keys: |
-            ${{ github.repository }}-spm-${{ runner.os }}-docs-${{ hashFiles('Package.swift') }}-
-            ${{ github.repository }}-spm-${{ runner.os }}-docs-
-      - name: Documentation · Build & Validate Site
-        # Combined documentation covers both products — the umbrella `AemiJSON` and the Foundation-free
-        # `AemiJSONCore` engine (where `JSON`/`JSONDocument`/`JSONValue`/query types live and are
-        # re-exported from). A single-target build can't resolve cross-module symbol links to them.
-        run: |
-          swift package --allow-writing-to-directory "$PWD/_site" \
-            generate-documentation \
-            --enable-experimental-combined-documentation \
-            --target AemiJSONCore --target AemiJSON \
-            --disable-indexing --warnings-as-errors \
-            --transform-for-static-hosting \
-            --hosting-base-path "${{ github.event.repository.name }}" \
-            --output-path "$PWD/_site"
-      - name: Documentation · Add Root Redirect
-        run: |
-          cat > _site/index.html <<'HTML'
-          <!doctype html>
-          <meta charset="utf-8">
-          <meta http-equiv="refresh" content="0; url=documentation/aemijson/">
-          <link rel="canonical" href="documentation/aemijson/">
-          <title>AemiJSON</title>
-          <a href="documentation/aemijson/">AemiJSON documentation</a>
-          HTML
-      - name: Artifacts · Upload Documentation
-        if: github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
-        with:
-          path: _site
-
-  docs-publish:
-    name: Documentation · Publish
-    # Deploys the site the validation job built: one build, and the github-pages environment (main only) is
-    # entered by main's runs alone, so a pull request never asks for it.
-    needs: docs
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    uses: g-cqd/swift-ci/.github/workflows/docs-pages.yml@abf9590af675cbc5f9ac7e1f7a85bb8729d6870a # swift-ci abf9590
+    with:
+      target: AemiJSON
+      hosting-base-path: AemiJSON
     permissions:
+      contents: read
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    # Serialize Pages deploys without cancelling an in-flight publish.
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-    steps:
-      - name: Documentation · Deploy Pages
-        id: deploy
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
 
   scan:
     name: Code Scanning
