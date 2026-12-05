@@ -29,6 +29,7 @@ public struct JSONEventReader {
     private let bytes: [UInt8]
     private let n: Int
     private let strict: Bool
+    private let rejectNoncharacters: Bool
     private let isJSON5: Bool
     private let maxDepth: Int
     private var i = 0
@@ -50,6 +51,7 @@ public struct JSONEventReader {
         self.bytes = bytes
         self.n = bytes.count
         self.strict = options.isStrict
+        self.rejectNoncharacters = options.rejectsNoncharacters
         self.isJSON5 = options.isJSON5
         self.maxDepth = options.maxDepth
         // RFC 8259 §8.1: a parser may ignore a leading UTF-8 byte-order mark, as the tape parser does. Only a
@@ -240,7 +242,8 @@ public struct JSONEventReader {
         let outcome = bytes.withUnsafeBufferPointer { buf -> JSONString.ScanOutcome in
             guard let p = buf.baseAddress else { return .incomplete }
             return unsafe isJSON5
-                ? JSONString.scanJSON5Lexeme(p, open, n) : JSONString.scanLexeme(p, open, n, strict: strict)
+                ? JSONString.scanJSON5Lexeme(p, open, n)
+                : JSONString.scanLexeme(p, open, n, strict: strict, rejectNoncharacters: rejectNoncharacters)
         }
         switch outcome {
             case .incomplete:

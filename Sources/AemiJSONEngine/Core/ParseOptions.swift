@@ -40,6 +40,11 @@ public struct JSONParseOptions: Sendable {
     /// and any number whose value overflows to ±∞ (e.g. `1e400`) is rejected. Off for strict /
     /// lenient, which accept the full RFC 8259 number grammar; enabled by the `.iJSON` preset.
     public var restrictsNumbersToIEEE754: Bool
+    /// Reject Unicode noncharacters (`U+FDD0...U+FDEF` and `U+nFFFE`/`U+nFFFF` across planes
+    /// `0...16`) in strings and object keys, whether encoded as raw UTF-8 or `\uXXXX` escapes
+    /// (RFC 7493 I-JSON §2.1). Off for `.strict` / `.lenient` / `.json5` (RFC 8259 allows
+    /// noncharacters); enabled by `.iJSON`.
+    public var rejectsNoncharacters: Bool
     /// Assume the top level of the input is an object even when it isn't wrapped in braces, so
     /// `"a":1,"b":2` parses as `{"a":1,"b":2}` (Foundation's `JSONDecoder.assumesTopLevelDictionary`;
     /// an extension to JSON5). Input that already starts with `{` is parsed unchanged — so a single
@@ -68,6 +73,7 @@ public struct JSONParseOptions: Sendable {
         duplicateKeys: DuplicateKeyStrategy = .useLast,
         maxDepth: Int = 512,
         restrictsNumbersToIEEE754: Bool = false,
+        rejectsNoncharacters: Bool = false,
         assumesTopLevelDictionary: Bool = false,
         recordsContainerSpans: Bool = false
     ) {
@@ -75,6 +81,7 @@ public struct JSONParseOptions: Sendable {
         self.duplicateKeys = duplicateKeys
         self.maxDepth = maxDepth
         self.restrictsNumbersToIEEE754 = restrictsNumbersToIEEE754
+        self.rejectsNoncharacters = rejectsNoncharacters
         self.assumesTopLevelDictionary = assumesTopLevelDictionary
         self.recordsContainerSpans = recordsContainerSpans
     }
@@ -89,12 +96,14 @@ public struct JSONParseOptions: Sendable {
     /// commas, and the extended number grammar. UTF-8 is still validated.
     public static let json5 = JSONParseOptions(validation: .json5, duplicateKeys: .useLast)
 
-    /// RFC 7493 I-JSON profile: strict syntax, duplicate object keys rejected, and numbers
-    /// restricted to the IEEE-754 double domain (integers within ±(2^53−1), no ±∞).
+    /// RFC 7493 I-JSON profile: strict syntax, duplicate object keys rejected (§2.3), Unicode
+    /// noncharacters rejected in strings and keys (§2.1), and numbers restricted to the IEEE-754
+    /// double domain (integers within ±(2^53−1), no ±∞, §2.2).
     public static let iJSON = JSONParseOptions(
         validation: .strict,
         duplicateKeys: .throwError,
-        restrictsNumbersToIEEE754: true
+        restrictsNumbersToIEEE754: true,
+        rejectsNoncharacters: true
     )
 
     @inline(__always) var isStrict: Bool {

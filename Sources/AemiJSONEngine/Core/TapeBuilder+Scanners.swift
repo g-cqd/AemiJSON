@@ -38,7 +38,11 @@ extension TapeBuilder {
                 // < 0x80, so `p[j] >= 0x80` means another multi-byte lead; the run ends at the first
                 // ASCII byte. Each sequence is still fully validated (overlong / surrogate / bounds).
                 repeat {
-                    j += try unsafe JSONUTF8.sequenceLength(p, j, n)
+                    let length = try unsafe JSONUTF8.sequenceLength(p, j, n)
+                    if rejectNoncharacters, unsafe JSONUTF8.isNoncharacterUTF8(p, j, length: length) {
+                        throw JSONError.invalidString(at: j)
+                    }
+                    j += length
                 } while unsafe j < n && p[j] >= 0x80
                 continue
             }
@@ -106,10 +110,17 @@ extension TapeBuilder {
                     }
                     let low = try hex4(j + 8)
                     guard low >= 0xDC00 && low <= 0xDFFF else { throw JSONError.invalidString(at: j) }
+                    if rejectNoncharacters {
+                        let scalar = JSONUTF8.surrogatePairScalar(high: high, low: low)
+                        if JSONUTF8.isNoncharacter(scalar) { throw JSONError.invalidString(at: j) }
+                    }
                     j += 12
                 } else if high >= 0xDC00 && high <= 0xDFFF {
                     throw JSONError.invalidString(at: j)  // lone low surrogate
                 } else {
+                    if rejectNoncharacters, JSONUTF8.isNoncharacter(UInt32(high)) {
+                        throw JSONError.invalidString(at: j)
+                    }
                     j += 6
                 }
             default:

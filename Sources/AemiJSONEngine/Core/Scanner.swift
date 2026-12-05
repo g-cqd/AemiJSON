@@ -10,6 +10,7 @@ import AemiKernel
     let json5: Bool
     let checkDuplicates: Bool
     let enforceIEEE754Numbers: Bool
+    let rejectNoncharacters: Bool
     let maxDepth: Int
     var i = 0
     var slots: OwnedSlotBuffer
@@ -51,6 +52,7 @@ import AemiKernel
         self.json5 = options.isJSON5
         self.checkDuplicates = options.duplicateKeys == .throwError
         self.enforceIEEE754Numbers = options.restrictsNumbersToIEEE754
+        self.rejectNoncharacters = options.rejectsNoncharacters
         self.maxDepth = options.maxDepth
         self.recordSpans = options.recordsContainerSpans
         self.slots = OwnedSlotBuffer(capacity: n / 4 + 8)
@@ -66,7 +68,7 @@ import AemiKernel
         // lets a parser ignore. Offsets stay relative to the buffer, so the tape still indexes the
         // caller's bytes.
         if n >= 3, unsafe p[0] == 0xEF && p[1] == 0xBB && p[2] == 0xBF { i = 3 }
-        if strict && !json5 && !checkDuplicates && !enforceIEEE754Numbers && !recordSpans {
+        if strict && !json5 && !checkDuplicates && !enforceIEEE754Numbers && !rejectNoncharacters && !recordSpans {
             try buildStrictFast()
             return (slots.finish(), spans)
         }

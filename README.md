@@ -175,7 +175,7 @@ pulls slightly ahead). Methodology, the parity cases, and per-feature throughput
 
 Strict by default. The grammar follows **RFC 8259** / **ECMA-404** / **ISO/IEC 21778:2017**
 with **RFC 3629** UTF-8 well-formedness (overlongs, surrogates, and code points above U+10FFFF
-rejected). Optional **RFC 7493 (I-JSON)** profile rejects duplicate keys. Query and mutation
+rejected). Optional **RFC 7493 (I-JSON)** profile rejects duplicate keys, Unicode noncharacters (raw UTF-8 and escapes), and out-of-range IEEE-754 numbers. Query and mutation
 follow **RFC 6901** (Pointer), **RFC 9535** (JSONPath — rejects 100% of the compliance suite's
 invalid selectors and matches every valid-query result, on the version of the suite in the tests; `match()` and
 `search()` run on AemiRegex, with `^` and `$` as anchors as the suite expects), **RFC 6902** (Patch), **RFC 7396** (Merge Patch), and Relative JSON

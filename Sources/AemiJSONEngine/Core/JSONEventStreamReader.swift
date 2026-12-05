@@ -20,6 +20,7 @@ public struct JSONEventStreamReader {
     // tape parser skips too. The mark can arrive split across feeds, so the check waits for its three bytes.
     private var byteOrderMarkChecked = false
     private let strict: Bool
+    private let rejectNoncharacters: Bool
     private let isJSON5: Bool
     private let maxDepth: Int
 
@@ -38,6 +39,7 @@ public struct JSONEventStreamReader {
 
     public init(options: JSONParseOptions = .strict) {
         self.strict = options.isStrict
+        self.rejectNoncharacters = options.rejectsNoncharacters
         self.isJSON5 = options.isJSON5
         self.maxDepth = options.maxDepth
     }
@@ -351,7 +353,7 @@ extension JSONEventStreamReader {
             guard let p = unsafe buf.baseAddress.map({ unsafe $0 + base }) else { return .incomplete }
             return unsafe isJSON5
                 ? JSONString.scanJSON5Lexeme(p, open, count)
-                : JSONString.scanLexeme(p, open, count, strict: strict)
+                : JSONString.scanLexeme(p, open, count, strict: strict, rejectNoncharacters: rejectNoncharacters)
         }
         switch outcome {
             case .ok(let end, let hasEscape): return .ok(end, hasEscape)

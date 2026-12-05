@@ -310,7 +310,8 @@ extension JSONString {
         _ p: UnsafePointer<UInt8>,
         _ open: Int,
         _ count: Int,
-        strict: Bool
+        strict: Bool,
+        rejectNoncharacters: Bool = false
     ) -> ScanOutcome {
         var j = open + 1
         var hasEscape = false
@@ -334,7 +335,15 @@ extension JSONString {
             if c == 0x22 { return .ok(end: j + 1, hasEscape: hasEscape) }
             if c == 0x5C {  // escape
                 hasEscape = true
-                if let outcome = unsafe scanStringEscape(p, &j, count, strict: strict) { return outcome }
+                if let outcome = unsafe scanStringEscape(
+                    p,
+                    &j,
+                    count,
+                    strict: strict,
+                    rejectNoncharacters: rejectNoncharacters
+                ) {
+                    return outcome
+                }
                 continue
             }
             if c < 0x20 { return .invalid }  // unescaped control byte
@@ -342,6 +351,7 @@ extension JSONString {
                 guard let length = JSONUTF8.leadLength(c) else { return .invalid }
                 guard j + length <= count else { return .incomplete }
                 guard (try? unsafe JSONUTF8.sequenceLength(p, j, count)) != nil else { return .invalid }
+                if rejectNoncharacters, unsafe JSONUTF8.isNoncharacterUTF8(p, j, length: length) { return .invalid }
                 j += length
                 continue
             }
@@ -357,7 +367,8 @@ extension JSONString {
         _ p: UnsafePointer<UInt8>,
         _ j: inout Int,
         _ count: Int,
-        strict: Bool
+        strict: Bool,
+        rejectNoncharacters: Bool
     ) -> ScanOutcome? {
         guard j + 1 < count else { return .incomplete }
         if !strict {
@@ -374,10 +385,15 @@ extension JSONString {
                     guard j + 12 <= count else { return .incomplete }
                     guard unsafe p[j + 6] == 0x5C, unsafe p[j + 7] == 0x75 else { return .invalid }
                     guard let low = unsafe hex4(p, j + 8), low >= 0xDC00 && low <= 0xDFFF else { return .invalid }
+                    if rejectNoncharacters {
+                        let scalar = JSONUTF8.surrogatePairScalar(high: high, low: low)
+                        if JSONUTF8.isNoncharacter(scalar) { return .invalid }
+                    }
                     j += 12
                 } else if high >= 0xDC00 && high <= 0xDFFF {
                     return .invalid  // lone low surrogate
                 } else {
+                    if rejectNoncharacters, JSONUTF8.isNoncharacter(UInt32(high)) { return .invalid }
                     j += 6
                 }
             default:
