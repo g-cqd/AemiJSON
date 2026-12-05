@@ -21,6 +21,9 @@ public struct JSONEventStreamReader {
     private var byteOrderMarkChecked = false
     private let strict: Bool
     private let rejectNoncharacters: Bool
+    private let enforceIEEE754Numbers: Bool
+    private let checkDuplicates: Bool
+    private var objectKeySets: [Set<String>] = []
     private let isJSON5: Bool
     private let maxDepth: Int
 
@@ -40,6 +43,8 @@ public struct JSONEventStreamReader {
     public init(options: JSONParseOptions = .strict) {
         self.strict = options.isStrict
         self.rejectNoncharacters = options.rejectsNoncharacters
+        self.enforceIEEE754Numbers = options.restrictsNumbersToIEEE754
+        self.checkDuplicates = options.duplicateKeys == .throwError
         self.isJSON5 = options.isJSON5
         self.maxDepth = options.maxDepth
     }
@@ -178,6 +183,7 @@ public struct JSONEventStreamReader {
 
     private mutating func close() -> JSONEvent {
         let wasObject = stack.removeLast()
+        if wasObject, checkDuplicates { _ = objectKeySets.popLast() }
         expect = stack.isEmpty ? .rootDone : (stack[stack.count - 1] ? .objectCommaOrClose : .arrayCommaOrClose)
         return wasObject ? .endObject : .endArray
     }
@@ -230,6 +236,11 @@ public struct JSONEventStreamReader {
         let j = skip.end
         if j >= count { return .needMore }  // colon not here yet → retry the whole key + colon
         guard byte(j) == 0x3A else { throw JSONError.unexpectedCharacter(byte(j), at: j) }
+        if checkDuplicates, !objectKeySets.isEmpty {
+            if !objectKeySets[objectKeySets.count - 1].insert(key).inserted {
+                throw JSONError.duplicateKey(at: open)
+            }
+        }
         i = j + 1
         expect = .objectValue
         return .event(.key(key))
@@ -244,6 +255,7 @@ public struct JSONEventStreamReader {
                 guard stack.count < maxDepth else { throw JSONError.depthExceeded(at: i) }
                 i += 1
                 stack.append(true)
+                if checkDuplicates { objectKeySets.append([]) }
                 expect = .objectStart
                 return .event(.beginObject)
             case 0x5B:  // '['
@@ -273,7 +285,7 @@ public struct JSONEventStreamReader {
                 switch try scanNumberEnd(i) {
                     case .incomplete: return .needMore
                     case .ok(let end):
-                        let value = parseNumber(i, end)
+                        let value = try parseNumber(i, end)
                         i = end
                         expect = afterScalar
                         return .event(.number(value))
@@ -294,7 +306,7 @@ public struct JSONEventStreamReader {
                     switch try scanNumberEnd(i) {
                         case .incomplete: return .needMore
                         case .ok(let end):
-                            let value = parseNumber(i, end)
+                            let value = try parseNumber(i, end)
                             i = end
                             expect = afterScalar
                             return .event(.number(value))
@@ -424,11 +436,16 @@ extension JSONEventStreamReader {
         }
     }
 
-    private func parseNumber(_ start: Int, _ end: Int) -> Double {
+    private func parseNumber(_ start: Int, _ end: Int) throws(JSONError) -> Double {
         let base = readOffset
-        return buffer.withUnsafeBufferPointer { buf in
+        return try buffer.withUnsafeBufferPointer { buf throws(JSONError) in
             guard let p = unsafe buf.baseAddress.map({ unsafe $0 + base }) else { return .nan }
-            return unsafe JSONNumber.parseDouble(p, start, end - start)
+            return try unsafe JSONNumber.parseDoubleCheckingRange(
+                p,
+                start,
+                end - start,
+                enforceIEEE754: enforceIEEE754Numbers
+            )
         }
     }
 }

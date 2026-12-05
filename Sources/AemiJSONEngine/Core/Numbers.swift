@@ -251,3 +251,40 @@ public enum JSONNumber {
         return v
     }
 }
+
+extension JSONNumber {
+    /// RFC 7493 I-JSON §2.2: integer literals must lie within `±(2^53 - 1)` to round-trip exactly
+    /// through an IEEE-754 binary64 double, and no number may overflow to `±∞`.
+    @inline(__always)
+    static func validateIJSONRange(_ p: UnsafePointer<UInt8>, _ offset: Int, _ length: Int) throws(JSONError) {
+        var isInteger = true
+        for k in 0 ..< length {
+            let b = unsafe p[offset &+ k]
+            if b == 0x2E || b == 0x65 || b == 0x45 {
+                isInteger = false
+                break
+            }
+        }
+        if isInteger {
+            guard let value = unsafe parseInteger(p, offset, length, Int64.self),
+                value >= -9_007_199_254_740_991, value <= 9_007_199_254_740_991
+            else { throw JSONError.invalidNumber(at: offset) }
+        } else if unsafe !parseDouble(p, offset, length).isFinite {
+            throw JSONError.invalidNumber(at: offset)
+        }
+    }
+}
+
+extension JSONNumber {
+    /// Parses a JSON number as `Double`, optionally enforcing RFC 7493 §2.2 IEEE-754 bounds first.
+    @inline(__always)
+    static func parseDoubleCheckingRange(
+        _ p: UnsafePointer<UInt8>,
+        _ offset: Int,
+        _ length: Int,
+        enforceIEEE754: Bool
+    ) throws(JSONError) -> Double {
+        if enforceIEEE754 { try unsafe validateIJSONRange(p, offset, length) }
+        return unsafe parseDouble(p, offset, length)
+    }
+}

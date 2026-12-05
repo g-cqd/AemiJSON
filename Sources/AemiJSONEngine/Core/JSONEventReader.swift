@@ -30,6 +30,9 @@ public struct JSONEventReader {
     private let n: Int
     private let strict: Bool
     private let rejectNoncharacters: Bool
+    private let enforceIEEE754Numbers: Bool
+    private let checkDuplicates: Bool
+    private var objectKeySets: [Set<String>] = []
     private let isJSON5: Bool
     private let maxDepth: Int
     private var i = 0
@@ -52,6 +55,8 @@ public struct JSONEventReader {
         self.n = bytes.count
         self.strict = options.isStrict
         self.rejectNoncharacters = options.rejectsNoncharacters
+        self.enforceIEEE754Numbers = options.restrictsNumbersToIEEE754
+        self.checkDuplicates = options.duplicateKeys == .throwError
         self.isJSON5 = options.isJSON5
         self.maxDepth = options.maxDepth
         // RFC 8259 §8.1: a parser may ignore a leading UTF-8 byte-order mark, as the tape parser does. Only a
@@ -140,6 +145,7 @@ public struct JSONEventReader {
                 guard stack.count < maxDepth else { throw JSONError.depthExceeded(at: i) }
                 i += 1
                 stack.append(true)
+                if checkDuplicates { objectKeySets.append([]) }
                 expect = .objectKeyOrClose
                 return .beginObject
             case 0x5B:  // '['
@@ -191,6 +197,11 @@ public struct JSONEventReader {
         }
         skipWS()
         guard i < n, bytes[i] == 0x3A else { throw JSONError.unexpectedCharacter(i < n ? bytes[i] : 0, at: i) }
+        if checkDuplicates, !objectKeySets.isEmpty {
+            if !objectKeySets[objectKeySets.count - 1].insert(key).inserted {
+                throw JSONError.duplicateKey(at: i)
+            }
+        }
         i += 1  // ':'
         expect = .objectValue
         return .key(key)
@@ -215,6 +226,7 @@ public struct JSONEventReader {
     // Pop the just-closed container and set `expect` from the new innermost context.
     private mutating func closeContainer() -> JSONEvent {
         let wasObject = stack.removeLast()
+        if wasObject, checkDuplicates { _ = objectKeySets.popLast() }
         if stack.isEmpty {
             expect = .rootDone
         } else {
@@ -281,9 +293,14 @@ public struct JSONEventReader {
         guard case .ok(let end) = outcome else { throw JSONError.invalidNumber(at: start) }
         i = end
         lastNumberRange = start ..< end
-        return bytes.withUnsafeBufferPointer { buf in
+        return try bytes.withUnsafeBufferPointer { buf throws(JSONError) in
             guard let p = buf.baseAddress else { return .nan }
-            return unsafe JSONNumber.parseDouble(p, start, end - start)
+            return try unsafe JSONNumber.parseDoubleCheckingRange(
+                p,
+                start,
+                end - start,
+                enforceIEEE754: enforceIEEE754Numbers
+            )
         }
     }
 
