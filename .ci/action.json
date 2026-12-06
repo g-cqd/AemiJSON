@@ -7,7 +7,7 @@
     "linuxRaceSuppressions": [
       "AemiJSONRPC17JSONRPCConnection",
       "AemiJSONRPCTests7Written",
-      "race:AemiJSONRPCTests5Lines"
+      "AemiJSONRPCTests5Lines"
     ]
   },
   "checks": {
