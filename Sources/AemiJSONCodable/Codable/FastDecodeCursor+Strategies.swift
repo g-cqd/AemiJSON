@@ -113,15 +113,24 @@ extension _FastDecodeCursor {
     /// Whether the node at slot index `vi` is JSON `null`.
     @inlinable public func isNullAt(_ vi: Int) -> Bool { ctx.isNull(vi) }
 
-    /// Iterates every element slot index of the current JSON array node.
-    @inlinable public func forEachElement(_ body: (Int) -> Void) throws {
-        guard ctx.tag(index) == JSONKind.array.rawValue else {
-            throw DecodingError.typeMismatch([Any].self, .init(codingPath: [], debugDescription: "Expected array"))
-        }
+    /// Non-throwing scalar readers for typed-throws callers (zero `DecodingError` existential bridging).
+    @inlinable @inline(__always) public func currentBoolOrNil() -> Bool? { ctx.bool(index) }
+    @inlinable @inline(__always) public func currentStringOrNil() -> String? { ctx.string(index) }
+    @inlinable @inline(__always) public func currentDoubleOrNil() -> Double? { ctx.double(index) }
+    @inlinable @inline(__always) public func currentFloatOrNil() -> Float? { ctx.float(index) }
+    @inlinable @inline(__always) public func currentIntegerOrNil<T: FixedWidthInteger>(_ type: T.Type) -> T? {
+        ctx.integer(index, type)
+    }
+    @inlinable @inline(__always) public var isObject: Bool { ctx.tag(index) == JSONKind.object.rawValue }
+    @inlinable @inline(__always) public var isArray: Bool { ctx.tag(index) == JSONKind.array.rawValue }
+
+    /// Typed-throws array element walker with zero per-element `do/catch` or `DecodingError` overhead.
+    @inlinable @inline(__always)
+    public func forEachElement<E: Error>(_ body: (Int) throws(E) -> Void) throws(E) {
         let total = ctx.count(index)
         var elementIndex = index + 1
         for _ in 0 ..< total {
-            body(elementIndex)
+            try body(elementIndex)
             elementIndex = ctx.uncheckedNextIndex(after: elementIndex)
         }
     }

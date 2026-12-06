@@ -238,7 +238,7 @@ extension _FastDecodeCursor {
     /// Walk the object's members once, in document order, handing each `(key, value-index)` to
     /// `body`. A later duplicate key overwrites an earlier match, so callers preserve last-value-wins.
     /// Visits nothing when the node is not an object; see ``requireObject()``.
-    @inlinable public func forEachMember(_ body: (_FastKey, Int) -> Void) {
+    @inlinable public func forEachMember<E: Error>(_ body: (_FastKey, Int) throws(E) -> Void) throws(E) {
         guard ctx.tag(index) == JSONKind.object.rawValue else { return }
         let c = ctx.count(index)
         var i = index + 1
@@ -250,7 +250,7 @@ extension _FastDecodeCursor {
                 len: Slot.length(ks),
                 escaped: Slot.flags(ks) & 1 == 1
             )
-            body(key, i + 1)
+            try body(key, i + 1)
             i = ctx.uncheckedNextIndex(after: i + 1)
         }
     }
