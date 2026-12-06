@@ -19,12 +19,7 @@ extension AemiJSON.JSONEncoder {
     /// Encodes `value` and hands the resulting UTF-8 JSON bytes to `body` as a zero-copy `RawSpan`.
     /// On the fast `@JSONCodable` / `@JSONEncodable` path this avoids any `[UInt8]` or `Data` copy.
     public func encode<T: Encodable, R>(_ value: T, into body: (RawSpan) throws -> R) throws -> R {
-        if options.nilStrategy == .omit,
-            options.keyOrder != .sorted,
-            !(options.prettyPrinted || prettyPrinted),
-            case .useDefaultKeys = keyEncodingStrategy,
-            let fast = value as? any AemiJSONFastEncodable
-        {
+        if let fast = fastEncodableIfEligible(value) {
             var writer = _JSONByteWriter(capacity: 1024, options: options, maxDepth: maxEncodingDepth)
             try fast.__adjsonEncode(into: &writer)
             return try writer.sink.withRawSpan(body)
@@ -34,5 +29,14 @@ extension AemiJSON.JSONEncoder {
         return try bytes.withUnsafeBytes { raw in
             try body(RawSpan(_unsafeBytes: raw))
         }
+    }
+
+    internal func fastEncodableIfEligible<T: Encodable>(_ value: T) -> (any AemiJSONFastEncodable)? {
+        guard options.nilStrategy == .omit,
+            options.keyOrder != .sorted,
+            !(options.prettyPrinted || prettyPrinted),
+            case .useDefaultKeys = keyEncodingStrategy
+        else { return nil }
+        return value as? any AemiJSONFastEncodable
     }
 }

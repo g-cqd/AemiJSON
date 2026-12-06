@@ -35,14 +35,13 @@ extension _FastDecodeCursor {
 
     /// Decodes a `Float` field at `vi`, throwing `keyNotFound` when absent.
     @inlinable public func floatAt(_ vi: Int, _ key: StaticString) throws -> Float {
-        guard vi >= 0, let f = ctx.float(vi) else { throw missing(key) }
-        return f
+        if vi >= 0, let value = ctx.float(vi) { return value }
+        throw missing(key)
     }
 
     /// Decodes an optional `Float` field at `vi`.
     @inlinable public func floatIfPresentAt(_ vi: Int) -> Float? {
-        guard vi >= 0, !ctx.isNull(vi) else { return nil }
-        return ctx.float(vi)
+        vi >= 0 && !ctx.isNull(vi) ? ctx.float(vi) : nil
     }
 
     /// Reads the single-key envelope `{ "<caseName>": { ... } }` used by Swift-synthesized enum encodings.

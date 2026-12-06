@@ -38,10 +38,13 @@ extension JSONCodableCodegen {
         return String(qualifiedType[..<dot])
     }
 
-    private static let stdlibTypes: Set<String> = [
-        "Bool", "String", "Double", "Float", "Int", "Int8", "Int16", "Int32", "Int64",
-        "UInt", "UInt8", "UInt16", "UInt32", "UInt64", "Data", "Date", "URL", "UUID", "Decimal"
-    ]
+    private static func isStdlibType(_ name: String) -> Bool {
+        if integerTypes.contains(name) { return true }
+        switch name {
+            case "Bool", "String", "Double", "Float", "Data", "Date", "URL", "UUID", "Decimal": return true
+            default: return false
+        }
+    }
 
     static func qualifyType(
         _ syntax: TypeSyntax,
@@ -62,7 +65,7 @@ extension JSONCodableCodegen {
         }
         if let id = syntax.as(IdentifierTypeSyntax.self) {
             let name = id.name.text
-            if id.genericArgumentClause == nil, !stdlibTypes.contains(name), !ownNestedTypes.contains(name) {
+            if id.genericArgumentClause == nil, !isStdlibType(name), !ownNestedTypes.contains(name) {
                 return "\(prefix).\(name)"
             }
         }

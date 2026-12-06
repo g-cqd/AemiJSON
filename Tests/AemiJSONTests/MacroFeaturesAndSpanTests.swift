@@ -6,24 +6,6 @@ import Testing
 
 // MARK: - Marker macros: @CodingKey, @DecodableAlias, @CodableDefault, @CodableBy
 
-private struct StringifiedInt64Strategy: AemiJSONCodingStrategy {
-    typealias Value = Int64
-
-    func decode(from cursor: _FastDecodeCursor) throws -> Int64 {
-        let text = try cursor.currentString()
-        guard let parsed = Int64(text) else {
-            throw DecodingError.dataCorrupted(
-                .init(codingPath: [], debugDescription: "Invalid Int64 string: \(text)")
-            )
-        }
-        return parsed
-    }
-
-    func encode(_ value: Int64, into writer: inout _JSONByteWriter) throws {
-        writer.string(String(value))
-    }
-}
-
 private struct UppercaseStringStrategy: AemiJSONCodingStrategy {
     typealias Value = String
 
@@ -45,7 +27,7 @@ private struct AnnotatedPost: Codable, Equatable {
     @CodableDefault(0)
     let likes: Int
     var draft: Bool = false
-    @CodableBy(StringifiedInt64Strategy())
+    @CodableBy(LosslessStringCodingStrategy<Int64>())
     let authorId: Int64
     @CodableBy(UppercaseStringStrategy())
     let tag: String?

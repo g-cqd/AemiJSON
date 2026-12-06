@@ -116,27 +116,45 @@ extension JSONCodableCodegen {
         return decodeRequiredExpr(p.type, p.wrapped, vi, key)
     }
 
-    private static func decodeOptionalExpr(_ wrapped: String, _ vi: String) -> String {
-        if integerTypes.contains(wrapped) { return "c.integerIfPresentAt(\(vi), \(wrapped).self)" }
-        switch wrapped {
-            case "String": return "c.stringIfPresentAt(\(vi))"
-            case "Bool": return "c.boolIfPresentAt(\(vi))"
-            case "Double": return "c.doubleIfPresentAt(\(vi))"
-            case "Float": return "c.floatIfPresentAt(\(vi))"
-            default: return "try c.decodeIfPresentAt(\(wrapped).self, \(vi))"
+    private enum ScalarKind: String {
+        case string = "String"
+        case bool = "Bool"
+        case double = "Double"
+        case float = "Float"
+    }
+
+    private static func scalarMethod(_ kind: ScalarKind, optional: Bool) -> String {
+        switch (kind, optional) {
+            case (.string, true): "stringIfPresentAt"
+            case (.bool, true): "boolIfPresentAt"
+            case (.double, true): "doubleIfPresentAt"
+            case (.float, true): "floatIfPresentAt"
+            case (.string, false): "stringAt"
+            case (.bool, false): "boolAt"
+            case (.double, false): "doubleAt"
+            case (.float, false): "floatAt"
         }
     }
 
-    private static func decodeRequiredExpr(_ fullType: String, _ wrapped: String, _ vi: String, _ key: String) -> String
-    {
-        if integerTypes.contains(wrapped) { return "try c.integerAt(\(vi), \(key), \(wrapped).self)" }
-        switch wrapped {
-            case "String": return "try c.stringAt(\(vi), \(key))"
-            case "Bool": return "try c.boolAt(\(vi), \(key))"
-            case "Double": return "try c.doubleAt(\(vi), \(key))"
-            case "Float": return "try c.floatAt(\(vi), \(key))"
-            default: return "try c.decodeAt(\(fullType).self, \(vi), \(key))"
+    private static func decodeOptionalExpr(_ wrapped: String, _ vi: String) -> String {
+        if integerTypes.contains(wrapped) { return "c.integerIfPresentAt(\(vi), \(wrapped).self)" }
+        if let kind = ScalarKind(rawValue: wrapped) {
+            return "c.\(scalarMethod(kind, optional: true))(\(vi))"
         }
+        return "try c.decodeIfPresentAt(\(wrapped).self, \(vi))"
+    }
+
+    private static func decodeRequiredExpr(
+        _ fullType: String,
+        _ wrapped: String,
+        _ vi: String,
+        _ key: String
+    ) -> String {
+        if integerTypes.contains(wrapped) { return "try c.integerAt(\(vi), \(key), \(wrapped).self)" }
+        if let kind = ScalarKind(rawValue: wrapped) {
+            return "try c.\(scalarMethod(kind, optional: false))(\(vi), \(key))"
+        }
+        return "try c.decodeAt(\(fullType).self, \(vi), \(key))"
     }
 
     private static func makeStructEncodeBody(_ props: [Property]) -> String {
@@ -185,12 +203,12 @@ extension JSONCodableCodegen {
 
     private static func writeScalarOrGeneric(_ expr: String, wrapped: String) -> String {
         if integerTypes.contains(wrapped) { return "w.integer(\(expr))" }
-        switch wrapped {
-            case "String": return "w.string(\(expr))"
-            case "Bool": return "w.bool(\(expr))"
-            case "Double": return "try w.double(\(expr))"
-            case "Float": return "try w.float(\(expr))"
-            default: return "try w.encode(\(expr))"
+        switch ScalarKind(rawValue: wrapped) {
+            case .string: return "w.string(\(expr))"
+            case .bool: return "w.bool(\(expr))"
+            case .double: return "try w.double(\(expr))"
+            case .float: return "try w.float(\(expr))"
+            case nil: return "try w.encode(\(expr))"
         }
     }
 
@@ -253,19 +271,11 @@ extension JSONCodableCodegen {
                 if firstOpt && c.params.count > 1 { stmts.append("var __wrote = false") }
                 for (pIdx, param) in c.params.enumerated() {
                     let pKey = SwiftSource.stringLiteral(param.encodedKey)
-                    if param.isOptional {
-                        let comma = pIdx == 0 ? "" : (firstOpt ? "if __wrote { w.comma() }; " : "w.comma(); ")
-                        let mark = firstOpt && c.params.count > 1 ? "; __wrote = true" : ""
-                        stmts.append(
-                            "if let __v = __p_\(pIdx) { \(comma)w.key(\(pKey)); \(writeScalarOrGeneric("__v", wrapped: param.wrapped))\(mark) }"
-                        )
-                    } else {
-                        let comma = pIdx == 0 ? "" : (firstOpt ? "if __wrote { w.comma() }; " : "w.comma(); ")
-                        let mark = firstOpt && c.params.count > 1 ? "; __wrote = true" : ""
-                        stmts.append(
-                            "\(comma)w.key(\(pKey)); \(writeScalarOrGeneric("__p_\(pIdx)", wrapped: param.wrapped))\(mark)"
-                        )
-                    }
+                    let comma = pIdx == 0 ? "" : (firstOpt ? "if __wrote { w.comma() }; " : "w.comma(); ")
+                    let mark = firstOpt && c.params.count > 1 ? "; __wrote = true" : ""
+                    let valExpr = param.isOptional ? "__v" : "__p_\(pIdx)"
+                    let body = "\(comma)w.key(\(pKey)); \(writeScalarOrGeneric(valExpr, wrapped: param.wrapped))\(mark)"
+                    stmts.append(param.isOptional ? "if let __v = __p_\(pIdx) { \(body) }" : body)
                 }
                 stmts.append("w.endObject()")
                 arms.append("case .\(c.name)(\(bindings)):\n            " + stmts.joined(separator: "\n            "))

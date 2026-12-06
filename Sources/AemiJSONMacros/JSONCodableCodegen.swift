@@ -51,6 +51,7 @@ enum JSONCodableCodegen {
         .compactMap { $0 }
         .joined(separator: ", ")
 
+        let bodies: (decode: String, encode: String)?
         if let structDecl = declaration.as(StructDeclSyntax.self) {
             if SyntaxExtract.declaresCodingKeys(structDecl) {
                 context.diagnose(
@@ -72,33 +73,28 @@ enum JSONCodableCodegen {
                 )
                 return []
             }
-            let decodeBody = emitDecode ? decodeStructMember(props, access: accessPrefix) : ""
-            let encodeBody = emitEncode ? encodeStructMember(props, access: accessPrefix) : ""
-            return [
-                try ExtensionDeclSyntax(
-                    """
-                    extension \(raw: typeName): \(raw: conformances) {
-                        \(raw: decodeBody)
-                        \(raw: encodeBody)
-                    }
-                    """
-                )
-            ]
-        }
-
-        if let enumDecl = declaration.as(EnumDeclSyntax.self) {
+            bodies = (
+                emitDecode ? decodeStructMember(props, access: accessPrefix) : "",
+                emitEncode ? encodeStructMember(props, access: accessPrefix) : ""
+            )
+        } else if let enumDecl = declaration.as(EnumDeclSyntax.self) {
             let cases = extractEnumCases(enumDecl, enclosingPrefix: enclosingPrefix)
             guard !cases.isEmpty else { return [] }
-            let decodeBody = emitDecode ? decodeEnumMember(cases, access: accessPrefix) : ""
-            let encodeBody = emitEncode ? encodeEnumMember(cases, access: accessPrefix) : ""
+            bodies = (
+                emitDecode ? decodeEnumMember(cases, access: accessPrefix) : "",
+                emitEncode ? encodeEnumMember(cases, access: accessPrefix) : ""
+            )
+        } else {
+            bodies = nil
+        }
+
+        if let bodies {
             return [
-                try ExtensionDeclSyntax(
-                    """
-                    extension \(raw: typeName): \(raw: conformances) {
-                        \(raw: decodeBody)
-                        \(raw: encodeBody)
-                    }
-                    """
+                try buildExtension(
+                    typeName: typeName,
+                    conformances: conformances,
+                    decodeBody: bodies.decode,
+                    encodeBody: bodies.encode
                 )
             ]
         }
@@ -113,43 +109,64 @@ enum JSONCodableCodegen {
         return []
     }
 
+    private static func buildExtension(
+        typeName: String,
+        conformances: String,
+        decodeBody: String,
+        encodeBody: String
+    ) throws -> ExtensionDeclSyntax {
+        try ExtensionDeclSyntax(
+            """
+            extension \(raw: typeName): \(raw: conformances) {
+                \(raw: decodeBody)
+                \(raw: encodeBody)
+            }
+            """
+        )
+    }
+
+    private static func codingKeyAndAliases(_ attrs: AttributeListSyntax) -> (key: String?, aliases: [String]) {
+        (
+            attributeArguments(attrs, named: "CodingKey").first.flatMap(stringLiteralValue),
+            attributeArguments(attrs, named: "DecodableAlias").compactMap(stringLiteralValue)
+        )
+    }
+
+    private static func resolveType(
+        _ syntax: TypeSyntax,
+        enclosingPrefix: String?,
+        ownNested: Set<String>
+    ) -> (full: String, wrapped: String, isOptional: Bool) {
+        let opt = syntax.as(OptionalTypeSyntax.self)
+        let base = qualifyType(opt?.wrappedType ?? syntax, enclosingPrefix: enclosingPrefix, ownNestedTypes: ownNested)
+        return (opt != nil ? base + "?" : base, base, opt != nil)
+    }
+
     private static func extractProperties(_ decl: StructDeclSyntax, enclosingPrefix: String?) -> [Property]? {
         let ownNested = nestedTypeNames(in: decl.memberBlock)
         var props: [Property] = []
-        for member in decl.memberBlock.members {
-            guard let varDecl = member.decl.as(VariableDeclSyntax.self) else { continue }
+        for varDecl in decl.memberBlock.members.compactMap({ $0.decl.as(VariableDeclSyntax.self) }) {
             let mods = varDecl.modifiers.map(\.name.text)
             if mods.contains("static") || mods.contains("lazy") { continue }
-
-            let customKey = attributeArguments(varDecl.attributes, named: "CodingKey").first.flatMap(stringLiteralValue)
-            let aliases = attributeArguments(varDecl.attributes, named: "DecodableAlias").compactMap(stringLiteralValue)
+            let (customKey, aliases) = codingKeyAndAliases(varDecl.attributes)
             let macroDefault = attributeArguments(varDecl.attributes, named: "CodableDefault").first
             let bothStrat = attributeArguments(varDecl.attributes, named: "CodableBy").first
             let decStrat = attributeArguments(varDecl.attributes, named: "DecodableBy").first ?? bothStrat
             let encStrat = attributeArguments(varDecl.attributes, named: "EncodableBy").first ?? bothStrat
 
-            for binding in varDecl.bindings {
-                if SyntaxExtract.isComputed(binding.accessorBlock) { continue }
+            for binding in varDecl.bindings where !SyntaxExtract.isComputed(binding.accessorBlock) {
                 guard let id = binding.pattern.as(IdentifierPatternSyntax.self)?.identifier else { continue }
                 guard let typeSyntax = binding.typeAnnotation?.type else { return nil }
-                let name = id.text
-                let key = customKey ?? (id.identifier?.name ?? name)
-                let defaultExpr = macroDefault ?? binding.initializer?.value.trimmedDescription
-                let opt = typeSyntax.as(OptionalTypeSyntax.self)
-                let baseType = qualifyType(
-                    opt?.wrappedType ?? typeSyntax,
-                    enclosingPrefix: enclosingPrefix,
-                    ownNestedTypes: ownNested
-                )
+                let resolved = resolveType(typeSyntax, enclosingPrefix: enclosingPrefix, ownNested: ownNested)
                 props.append(
                     Property(
-                        name: name,
-                        key: key,
+                        name: id.text,
+                        key: customKey ?? (id.identifier?.name ?? id.text),
                         aliases: aliases,
-                        type: opt != nil ? baseType + "?" : baseType,
-                        isOptional: opt != nil,
-                        wrapped: baseType,
-                        defaultExpr: defaultExpr,
+                        type: resolved.full,
+                        isOptional: resolved.isOptional,
+                        wrapped: resolved.wrapped,
+                        defaultExpr: macroDefault ?? binding.initializer?.value.trimmedDescription,
                         decodeStrategy: decStrat,
                         encodeStrategy: encStrat
                     )
@@ -162,38 +179,29 @@ enum JSONCodableCodegen {
     private static func extractEnumCases(_ decl: EnumDeclSyntax, enclosingPrefix: String?) -> [EnumCase] {
         let ownNested = nestedTypeNames(in: decl.memberBlock)
         var cases: [EnumCase] = []
-        for member in decl.memberBlock.members {
-            guard let caseDecl = member.decl.as(EnumCaseDeclSyntax.self) else { continue }
-            let customKey = attributeArguments(caseDecl.attributes, named: "CodingKey").first
-                .flatMap(stringLiteralValue)
-            let aliases = attributeArguments(caseDecl.attributes, named: "DecodableAlias")
-                .compactMap(stringLiteralValue)
+        for caseDecl in decl.memberBlock.members.compactMap({ $0.decl.as(EnumCaseDeclSyntax.self) }) {
+            let (customKey, aliases) = codingKeyAndAliases(caseDecl.attributes)
             for element in caseDecl.elements {
-                let name = element.name.text
-                let key = customKey ?? name
-                var params: [EnumParam] = []
-                if let clause = element.parameterClause {
-                    for (idx, param) in clause.parameters.enumerated() {
+                let params: [EnumParam] = (element.parameterClause?.parameters ?? []).enumerated()
+                    .map { idx, param in
                         let label = param.firstName?.text
-                        let encodedKey = label ?? "_\(idx)"
-                        let opt = param.type.as(OptionalTypeSyntax.self)
-                        let baseType = qualifyType(
-                            opt?.wrappedType ?? param.type,
-                            enclosingPrefix: enclosingPrefix,
-                            ownNestedTypes: ownNested
-                        )
-                        params.append(
-                            EnumParam(
-                                label: label,
-                                encodedKey: encodedKey,
-                                type: opt != nil ? baseType + "?" : baseType,
-                                isOptional: opt != nil,
-                                wrapped: baseType
-                            )
+                        let resolved = resolveType(param.type, enclosingPrefix: enclosingPrefix, ownNested: ownNested)
+                        return EnumParam(
+                            label: label,
+                            encodedKey: label ?? "_\(idx)",
+                            type: resolved.full,
+                            isOptional: resolved.isOptional,
+                            wrapped: resolved.wrapped
                         )
                     }
-                }
-                cases.append(EnumCase(name: name, key: key, aliases: aliases, params: params))
+                cases.append(
+                    EnumCase(
+                        name: element.name.text,
+                        key: customKey ?? element.name.text,
+                        aliases: aliases,
+                        params: params
+                    )
+                )
             }
         }
         return cases
