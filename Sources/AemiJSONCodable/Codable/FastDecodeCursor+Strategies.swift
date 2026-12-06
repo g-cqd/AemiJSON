@@ -1,3 +1,5 @@
+public import AemiKernel
+
 #if canImport(FoundationEssentials)
     import FoundationEssentials
 #else
@@ -141,5 +143,15 @@ extension _JSONByteWriter {
     /// Encodes a value using an `AemiJSONEncodingStrategy`.
     @inlinable public mutating func encode<S: AemiJSONEncodingStrategy>(_ value: S.Value, using strategy: S) throws {
         try strategy.encode(value, into: &self)
+    }
+
+    /// Borrows the written UTF-8 JSON bytes as a zero-copy `RawSpan` (macOS 15+ safe).
+    @inlinable public func withRawSpan<R>(_ body: (RawSpan) throws -> R) throws -> R {
+        try sink.withRawSpan(body)
+    }
+
+    /// Copies the written UTF-8 JSON bytes into an owned `[UInt8]`.
+    @inlinable public func copyBytes() -> [UInt8] {
+        sink.copyBytes()
     }
 }
