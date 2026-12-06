@@ -92,6 +92,49 @@ extension _FastDecodeCursor {
 
     /// First key slot index of the current object node.
     @inlinable public var firstMemberSlot: Int { index + 1 }
+
+    /// Runs `body` with a lifetime-bounded root cursor over `document` (used by `AemiSerialization` backends).
+    public static func withRootCursor<R>(
+        of document: JSONDocument,
+        maxDepth: Int = 128,
+        _ body: (_FastDecodeCursor) throws -> R
+    ) throws -> R {
+        try document.withDecodeContext(
+            userInfo: [:],
+            strategies: DecodeStrategies(),
+            maxDecodeDepth: maxDepth
+        ) { ctx in
+            try body(_FastDecodeCursor(ctx: ctx, index: 0))
+        }
+    }
+
+    /// Whether the node at slot index `vi` is JSON `null`.
+    @inlinable public func isNullAt(_ vi: Int) -> Bool { ctx.isNull(vi) }
+
+    /// Iterates every element slot index of the current JSON array node.
+    @inlinable public func forEachElement(_ body: (Int) -> Void) throws {
+        guard ctx.tag(index) == JSONKind.array.rawValue else {
+            throw DecodingError.typeMismatch([Any].self, .init(codingPath: [], debugDescription: "Expected array"))
+        }
+        let total = ctx.count(index)
+        var elementIndex = index + 1
+        for _ in 0 ..< total {
+            body(elementIndex)
+            elementIndex = ctx.uncheckedNextIndex(after: elementIndex)
+        }
+    }
+}
+
+extension _FastDecodeCursor._FastKey {
+    /// Materializes the decoded UTF-8 key string (handling JSON escapes).
+    @inlinable public func decodedString() -> String {
+        if !escaped {
+            return String(decoding: UnsafeBufferPointer(start: ctx.bytes + off, count: len), as: UTF8.self)
+        }
+        return ctx.doc.isJSON5
+            ? JSONString.unescapeJSON5(ctx.bytes, off, len)
+            : JSONString.unescape(ctx.bytes, off, len)
+    }
 }
 
 extension _JSONByteWriter {
