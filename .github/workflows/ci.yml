@@ -214,6 +214,7 @@ jobs:
     with:
       target: AemiJSON
       hosting-base-path: AemiJSON
+      env-var: AEMIJSON_DEV=1
     permissions:
       contents: read
       pages: write
