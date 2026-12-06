@@ -32,15 +32,23 @@ enum JSONCodableCodegen {
         let params: [EnumParam]
     }
 
+    /// Which macro is expanding and which halves of the fast path it emits.
+    struct Variant {
+        let macroName: String
+        let emitDecode: Bool
+        let emitEncode: Bool
+    }
+
     static func expand(
         node: AttributeSyntax,
         declaration: some DeclGroupSyntax,
         type: some TypeSyntaxProtocol,
-        macroName: String,
-        emitDecode: Bool,
-        emitEncode: Bool,
+        variant: Variant,
         in context: some MacroExpansionContext
     ) throws -> [ExtensionDeclSyntax] {
+        let macroName = variant.macroName
+        let emitDecode = variant.emitDecode
+        let emitEncode = variant.emitEncode
         let typeName = type.trimmedDescription
         let enclosingPrefix = enclosingTypePrefix(of: typeName)
         let accessPrefix = memberAccessPrefix(of: declaration, in: context)

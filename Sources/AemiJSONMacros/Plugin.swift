@@ -37,9 +37,7 @@ struct DecodableByMarkerMacro: NoOpPeerMacro {}
 struct EncodableByMarkerMacro: NoOpPeerMacro {}
 
 protocol JSONFastExtensionMacro: ExtensionMacro {
-    static var macroName: String { get }
-    static var emitDecode: Bool { get }
-    static var emitEncode: Bool { get }
+    static var variant: JSONCodableCodegen.Variant { get }
 }
 
 extension JSONFastExtensionMacro {
@@ -54,28 +52,20 @@ extension JSONFastExtensionMacro {
             node: node,
             declaration: declaration,
             type: type,
-            macroName: macroName,
-            emitDecode: emitDecode,
-            emitEncode: emitEncode,
+            variant: variant,
             in: context
         )
     }
 }
 
 struct JSONCodableMacro: JSONFastExtensionMacro {
-    static let macroName = "JSONCodable"
-    static let emitDecode = true
-    static let emitEncode = true
+    static let variant = JSONCodableCodegen.Variant(macroName: "JSONCodable", emitDecode: true, emitEncode: true)
 }
 
 struct JSONDecodableMacro: JSONFastExtensionMacro {
-    static let macroName = "JSONDecodable"
-    static let emitDecode = true
-    static let emitEncode = false
+    static let variant = JSONCodableCodegen.Variant(macroName: "JSONDecodable", emitDecode: true, emitEncode: false)
 }
 
 struct JSONEncodableMacro: JSONFastExtensionMacro {
-    static let macroName = "JSONEncodable"
-    static let emitDecode = false
-    static let emitEncode = true
+    static let variant = JSONCodableCodegen.Variant(macroName: "JSONEncodable", emitDecode: false, emitEncode: true)
 }
