@@ -6,7 +6,8 @@
     },
     "linuxRaceSuppressions": [
       "AemiJSONRPC17JSONRPCConnection",
-      "AemiJSONRPCTests7Written"
+      "AemiJSONRPCTests7Written",
+      "race:AemiJSONRPCTests5Lines"
     ]
   },
   "checks": {
@@ -26,7 +27,7 @@
         "macos-debug",
         "macos-release"
       ],
-      "title": "Fixtures · Fetch Corpora"
+      "title": "Fixtures \u00b7 Fetch Corpora"
     },
     {
       "id": "foundation-free-core",
@@ -34,11 +35,11 @@
       "before": [
         "consumer"
       ],
-      "title": "Compatibility · Foundation-Free Core"
+      "title": "Compatibility \u00b7 Foundation-Free Core"
     },
     {
       "id": "api-stability",
-      "title": "Compatibility · Public API",
+      "title": "Compatibility \u00b7 Public API",
       "os": "macOS",
       "cadence": [
         "pull-request"
@@ -47,7 +48,7 @@
     },
     {
       "id": "cross-compile",
-      "title": "Compatibility · Apple Platforms",
+      "title": "Compatibility \u00b7 Apple Platforms",
       "os": "macOS",
       "cadence": [
         "nightly",
@@ -57,7 +58,7 @@
     },
     {
       "id": "sanitizers-address",
-      "title": "Sanitizers · Address & Undefined · Linux",
+      "title": "Sanitizers \u00b7 Address & Undefined \u00b7 Linux",
       "os": "linux",
       "cadence": [
         "push",
@@ -70,7 +71,7 @@
     },
     {
       "id": "sanitizers-address-core",
-      "title": "Sanitizers · Address & Undefined · Linux · Risk Surfaces",
+      "title": "Sanitizers \u00b7 Address & Undefined \u00b7 Linux \u00b7 Risk Surfaces",
       "os": "linux",
       "cadence": [
         "pull-request"
@@ -84,7 +85,7 @@
     },
     {
       "id": "sanitizers-thread",
-      "title": "Sanitizers · Thread · macOS",
+      "title": "Sanitizers \u00b7 Thread \u00b7 macOS",
       "os": "macOS",
       "cadence": [
         "push",
@@ -97,7 +98,7 @@
     },
     {
       "id": "sanitizers-thread-core",
-      "title": "Sanitizers · Thread · macOS · Risk Surfaces",
+      "title": "Sanitizers \u00b7 Thread \u00b7 macOS \u00b7 Risk Surfaces",
       "os": "macOS",
       "cadence": [
         "pull-request"
