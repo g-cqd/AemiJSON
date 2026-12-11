@@ -223,6 +223,28 @@ public struct JSON: Sendable {
         }
     }
 
+    /// Visit each `(keyUTF8, value)` member in document order without allocating a Swift `String`
+    /// for unescaped keys. Escaped keys are unescaped into a temporary UTF-8 buffer before yielding.
+    public func forEachMemberUTF8(_ body: (Span<UInt8>, JSON) -> Void) {
+        unsafe forEachMemberSlot { p, i in
+            let keySlot = doc.tape[i]
+            let off = Slot.low(keySlot)
+            let len = Slot.length(keySlot)
+            let val = JSON(doc: doc, index: i + 1)
+            if Slot.flags(keySlot) & 1 == 1 {
+                let decoded =
+                    unsafe doc.isJSON5 ? JSONString.unescapeJSON5(p, off, len) : JSONString.unescape(p, off, len)
+                let bytes = Array(decoded.utf8)
+                bytes.withUnsafeBufferPointer { buf in
+                    body(unsafe buf.span, val)
+                }
+            } else {
+                let buf = unsafe UnsafeBufferPointer(start: p + off, count: len)
+                body(unsafe buf.span, val)
+            }
+        }
+    }
+
     /// The walk of an object's members in document order: the input's bytes and each member's key slot (its value is
     /// the next). One walk for ``forEachMember(_:)`` and ``forEachMemberWithKeyRange(_:)``.
     /// - Parameter body: Called with the bytes and the tape index of each key.
