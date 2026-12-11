@@ -1,0 +1,20 @@
+{
+  "proofs": {
+    "smt2": {
+      "paths": ["smt"],
+      "solver": "z3",
+      "verify": true
+    },
+    "require": [
+      "smt2:aux",
+      "smt2:flags",
+      "smt2:length",
+      "smt2:low",
+      "smt2:packContainerSlot",
+      "smt2:packScalarSlot",
+      "smt2:resolveArrayIndex",
+      "smt2:tag",
+      "smt2:updateDeepestNesting"
+    ]
+  }
+}

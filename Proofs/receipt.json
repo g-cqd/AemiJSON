@@ -1,0 +1,109 @@
+{
+  "allowedAxioms" : [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "citations" : [
+    {
+      "codeFingerprint" : "9fde769b1f7cfc63f0cf54c6a25316ce5630100b427fb9b75c9816cbea9bae6a",
+      "declaration" : "JSONPathEvaluator.resolveArrayIndex(_:count:)",
+      "line" : 57,
+      "path" : "Sources/AemiJSONCore/Query/JSONPathEvaluator.swift",
+      "reference" : "smt2:resolveArrayIndex",
+      "role" : "realizes",
+      "statementFingerprint" : "5cf676933672df45ba7ca237e50179d8e4354f56e77d826819cf1d031bfab1d1"
+    },
+    {
+      "codeFingerprint" : "61910935b8e69c3a0bcf4d8016a36ae249f314f2a1fc7eab6a7c44a6f7ae2cb6",
+      "declaration" : "JSONNesting.updateDeepestNesting(depth:deepest:)",
+      "line" : 6,
+      "path" : "Sources/AemiJSONEngine/Core/JSONNesting.swift",
+      "reference" : "smt2:updateDeepestNesting",
+      "role" : "realizes",
+      "statementFingerprint" : "f77f982133dcc4ab4b9a9bae433e3b9e62acbfe8d1ee433daf47778d1b47f4c1"
+    },
+    {
+      "codeFingerprint" : "9f4629bb9e6b361e7e65ea825396a495c3255018a36ef317018ba1675aeccee9",
+      "declaration" : "Slot.packScalarSlot(_:offset:length:flags:)",
+      "line" : 35,
+      "path" : "Sources/AemiJSONEngine/Core/Tape.swift",
+      "reference" : "smt2:packScalarSlot",
+      "role" : "realizes",
+      "statementFingerprint" : "36c36db9474511a355877444fd5f4bb750ad9b9a06fe076e40576fcc5eaa5dff"
+    },
+    {
+      "codeFingerprint" : "e35febd69fc0c46827acb744e65acb3c617819d7fccff5ba88980ea3baa44672",
+      "declaration" : "Slot.packContainerSlot(_:count:next:)",
+      "line" : 49,
+      "path" : "Sources/AemiJSONEngine/Core/Tape.swift",
+      "reference" : "smt2:packContainerSlot",
+      "role" : "realizes",
+      "statementFingerprint" : "a96a44ee23cbfe5d53e5aa961712dd5d508d19c4270dd1e7f2e501e6dfe64acd"
+    },
+    {
+      "codeFingerprint" : "c4e9064a6f09b6ad2cb85538637e8d92b7b4d140651f7ba958c649eee63ca47d",
+      "declaration" : "Slot.tag(_:)",
+      "line" : 81,
+      "path" : "Sources/AemiJSONEngine/Core/Tape.swift",
+      "reference" : "smt2:tag",
+      "role" : "realizes",
+      "statementFingerprint" : "277af5fe4606f589a0d3e4d66fbebce9ac55f4560988ecaa5b88998b3e3679da"
+    },
+    {
+      "codeFingerprint" : "5b82a1992f1404a7b50707034f92e217d54e30bc070ff09c982b8b5871896956",
+      "declaration" : "Slot.low(_:)",
+      "line" : 87,
+      "path" : "Sources/AemiJSONEngine/Core/Tape.swift",
+      "reference" : "smt2:low",
+      "role" : "realizes",
+      "statementFingerprint" : "531f688fce2a56833b4dfde482604507996e5e3b83fbb445b22cb6a69c99d751"
+    },
+    {
+      "codeFingerprint" : "42f0647c86aef5998284635efa3953bf1e5e887e607b3b0f908af86b40c1600e",
+      "declaration" : "Slot.aux(_:)",
+      "line" : 94,
+      "path" : "Sources/AemiJSONEngine/Core/Tape.swift",
+      "reference" : "smt2:aux",
+      "role" : "realizes",
+      "statementFingerprint" : "07031de8b7a7013261f597880f79fe94a6f0428878a456e20f531ce3a5d184a9"
+    },
+    {
+      "codeFingerprint" : "c4b587991fd2495a063eda2064cde96df0c62459873d7948b2668a49918ef87d",
+      "declaration" : "Slot.length(_:)",
+      "line" : 101,
+      "path" : "Sources/AemiJSONEngine/Core/Tape.swift",
+      "reference" : "smt2:length",
+      "role" : "realizes",
+      "statementFingerprint" : "d7584b7a3dab28a26cb6de395cda9af0e53b3ad89802e030e1c171c1886189c5"
+    },
+    {
+      "codeFingerprint" : "412c90d49338672d77a7b794eafe35b35c3ece25293f203f15258d49e147c8b5",
+      "declaration" : "Slot.flags(_:)",
+      "line" : 108,
+      "path" : "Sources/AemiJSONEngine/Core/Tape.swift",
+      "reference" : "smt2:flags",
+      "role" : "realizes",
+      "statementFingerprint" : "96b7a78a81442c4088c39d09f24cd0603a0467df2e11abf0e114f46edb400a3d"
+    }
+  ],
+  "findings" : [],
+  "provers" : [
+    {
+      "mode" : "solver",
+      "prover" : "smt2",
+      "solverChecksPassed" : 9,
+      "statementsChecked" : 25,
+      "toolchain" : "z3"
+    }
+  ],
+  "schemaVersion" : 1,
+  "status" : "verified",
+  "tcbAssumptions" : [
+    "Swift compiler (swiftc) and target platform semantics",
+    "SwiftSyntax source parser and AST token fingerprinting",
+    "smt2 SMT solver (z3)"
+  ],
+  "tool" : "fcheck",
+  "version" : "0.8.0"
+}

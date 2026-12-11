@@ -1,0 +1,5 @@
+name = "AemiJSONSpec"
+defaultTargets = ["AemiJSONSpec"]
+
+[[lean_lib]]
+name = "AemiJSONSpec"

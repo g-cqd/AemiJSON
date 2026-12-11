@@ -30,25 +30,86 @@ public enum Slot {
     public static let auxMask: UInt64 = 0x0FFF_FFFF
     public static let maxLength = 0x3FF_FFFF  // 2^26 - 1, fits length << 2 in 28 bits
 
+    /// Packs a 64-bit scalar tape slot (`tag` in bits 60..63, `(length << 2) | flags` in bits 32..59, `offset` in bits 0..31).
+    ///
+    /// @fc:proof realizes smt2:packScalarSlot
+    /// @fc:spec requires: tag <= 15
+    /// @fc:spec requires: length <= 67_108_863
+    /// @fc:spec requires: flags <= 3
+    /// @fc:spec ensures: (result >> 60) == UInt64(tag)
+    /// @fc:spec ensures: (result & 0xFFFF_FFFF) == UInt64(offset)
+    /// @fc:spec ensures: ((result >> 32) & 0x0FFF_FFFF) == ((UInt64(length) << 2) | flags)
+    @inline(__always)
+    static func packScalarSlot(_ tag: UInt8, offset: UInt32, length: UInt32, flags: UInt64) -> UInt64 {
+        (UInt64(tag) << 60) | ((((UInt64(length) << 2) | flags) & 0x0FFF_FFFF) << 32) | UInt64(offset)
+    }
+
+    /// Packs a 64-bit container tape slot (`tag` in bits 60..63, `count` in bits 32..59, `next` in bits 0..31).
+    ///
+    /// @fc:proof realizes smt2:packContainerSlot
+    /// @fc:spec requires: tag <= 15
+    /// @fc:spec requires: count <= 268_435_455
+    /// @fc:spec ensures: (result >> 60) == UInt64(tag)
+    /// @fc:spec ensures: (result & 0xFFFF_FFFF) == UInt64(next)
+    /// @fc:spec ensures: ((result >> 32) & 0x0FFF_FFFF) == UInt64(count)
+    @inline(__always)
+    static func packContainerSlot(_ tag: UInt8, count: UInt32, next: UInt32) -> UInt64 {
+        (UInt64(tag) << 60) | ((UInt64(count) & 0x0FFF_FFFF) << 32) | UInt64(next)
+    }
+
     @inline(__always)
     public static func scalar(_ tag: UInt8, offset: Int, length: Int, flags: UInt64) -> UInt64 {
-        (UInt64(tag) << 60)
-            | ((((UInt64(length) << 2) | flags) & auxMask) << 32)
-            | UInt64(UInt32(truncatingIfNeeded: offset))
+        packScalarSlot(
+            tag,
+            offset: UInt32(truncatingIfNeeded: offset),
+            length: UInt32(truncatingIfNeeded: length),
+            flags: flags
+        )
     }
 
     @inline(__always)
     public static func container(_ tag: UInt8, count: Int, next: Int) -> UInt64 {
-        (UInt64(tag) << 60)
-            | ((UInt64(count) & auxMask) << 32)
-            | UInt64(UInt32(truncatingIfNeeded: next))
+        packContainerSlot(
+            tag,
+            count: UInt32(truncatingIfNeeded: count),
+            next: UInt32(truncatingIfNeeded: next)
+        )
     }
 
+    /// Extracts the 4-bit tag from bits `60...63` of a tape slot.
+    ///
+    /// @fc:proof realizes smt2:tag
+    /// @fc:spec ensures: result <= 15
     @inline(__always) public static func tag(_ s: UInt64) -> UInt8 { UInt8(s >> 60) }
+
+    /// Extracts the 32-bit unsigned low payload (`offset` or `next` index) from bits `0...31`.
+    ///
+    /// @fc:proof realizes smt2:low
+    /// @fc:spec ensures: result >= 0
+    /// @fc:spec ensures: result <= 4_294_967_295
     @inline(__always) public static func low(_ s: UInt64) -> Int { Int(s & 0xFFFF_FFFF) }
-    @inline(__always) public static func aux(_ s: UInt64) -> Int { Int((s >> 32) & auxMask) }
-    @inline(__always) public static func length(_ s: UInt64) -> Int { aux(s) >> 2 }
-    @inline(__always) public static func flags(_ s: UInt64) -> Int { aux(s) & 0x3 }
+
+    /// Extracts the 28-bit unsigned auxiliary payload from bits `32...59`.
+    ///
+    /// @fc:proof realizes smt2:aux
+    /// @fc:spec ensures: result >= 0
+    /// @fc:spec ensures: result <= 268_435_455
+    @inline(__always) public static func aux(_ s: UInt64) -> Int { Int((s >> 32) & 0x0FFF_FFFF) }
+
+    /// Extracts the 26-bit scalar byte length from `aux(s) >> 2`.
+    ///
+    /// @fc:proof realizes smt2:length
+    /// @fc:spec ensures: result >= 0
+    /// @fc:spec ensures: result <= 67_108_863
+    @inline(__always) public static func length(_ s: UInt64) -> Int { Int(((s >> 32) & 0x0FFF_FFFF) >> 2) }
+
+    /// Extracts the 2-bit scalar flags field from `aux(s) & 0x3`.
+    ///
+    /// @fc:proof realizes smt2:flags
+    /// @fc:spec ensures: result >= 0
+    /// @fc:spec ensures: result <= 3
+    @inline(__always) public static func flags(_ s: UInt64) -> Int { Int(((s >> 32) & 0x0FFF_FFFF) & 3) }
+
     @inline(__always) public static func count(_ s: UInt64) -> Int { aux(s) }
 
     /// Index of the slot immediately after the value at `node`, given that value's slot `s`:

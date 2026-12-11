@@ -1,6 +1,17 @@
 /// Scans raw JSON bytes for container nesting depth (`{`, `[`) without parsing or allocating, so callers can reject
 /// hostile deeply nested payloads before handing them to recursive consumers.
 public enum JSONNesting {
+    /// Updates the deepest observed container nesting watermark monotonically.
+    ///
+    /// @fc:proof realizes smt2:updateDeepestNesting
+    /// @fc:spec requires: depth >= 0
+    /// @fc:spec requires: deepest >= 0
+    /// @fc:spec ensures: result >= depth
+    /// @fc:spec ensures: result >= deepest
+    static func updateDeepestNesting(depth: Int, deepest: Int) -> Int {
+        depth > deepest ? depth : deepest
+    }
+
     /// Returns the deepest container nesting in `bytes` outside string literals, stopping once `limit` is exceeded.
     /// - Complexity: O(*n*) in the bytes scanned before stopping.
     public static func depth(of bytes: [UInt8], stoppingAbove limit: Int) -> Int {
@@ -24,7 +35,7 @@ public enum JSONNesting {
                     inString = true
                 case UInt8(ascii: "{"), UInt8(ascii: "["):
                     depth += 1
-                    if depth > deepest { deepest = depth }
+                    deepest = updateDeepestNesting(depth: depth, deepest: deepest)
                     if deepest > limit { return deepest }
                 case UInt8(ascii: "}"), UInt8(ascii: "]"):
                     depth -= 1
