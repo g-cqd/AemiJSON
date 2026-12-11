@@ -7,6 +7,7 @@ on:
       - "Proofs/**"
       - "Sources/AemiJSONEngine/Core/Tape.swift"
       - "Sources/AemiJSONEngine/Core/JSONNesting.swift"
+      - "Sources/AemiJSONEngine/Core/JSONLinesReader.swift"
       - "Sources/AemiJSONCore/Query/JSONPathEvaluator.swift"
       - ".github/workflows/lean-proofs.yml"
   pull_request:
@@ -14,6 +15,7 @@ on:
       - "Proofs/**"
       - "Sources/AemiJSONEngine/Core/Tape.swift"
       - "Sources/AemiJSONEngine/Core/JSONNesting.swift"
+      - "Sources/AemiJSONEngine/Core/JSONLinesReader.swift"
       - "Sources/AemiJSONCore/Query/JSONPathEvaluator.swift"
       - ".github/workflows/lean-proofs.yml"
   workflow_dispatch:

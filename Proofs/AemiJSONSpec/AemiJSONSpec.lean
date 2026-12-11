@@ -23,6 +23,42 @@ theorem resolveArrayIndex_spec (idx : Int64) (count : Int64) :
   unfold resolveArrayIndex_pre resolveArrayIndex_post resolveArrayIndex
   bv_decide
 
+/-- Precondition of `JSONLinesReader.canAcceptChunk(consumed:incoming:limit:)`. -/
+def canAcceptChunk_pre (consumed : Int64) (incoming : Int64) (limit : Int64) : Prop :=
+  (consumed ≥ 0) ∧ (incoming ≥ 0) ∧ (limit ≥ 0) ∧ (consumed ≤ limit)
+
+/-- Postcondition of `JSONLinesReader.canAcceptChunk(consumed:incoming:limit:)`. -/
+def canAcceptChunk_post (consumed : Int64) (incoming : Int64) (limit : Int64) (result : Bool) : Prop :=
+  ((result = true) → (incoming ≤ (limit - consumed)))
+
+/-- Executable Lean 4 model lifted from `JSONLinesReader.canAcceptChunk(consumed:incoming:limit:)`. -/
+def canAcceptChunk (consumed : Int64) (incoming : Int64) (limit : Int64) : Bool :=
+  (decide (incoming ≤ (limit - consumed)))
+
+/-- Kernel-checked functional specification theorem for `JSONLinesReader.canAcceptChunk(consumed:incoming:limit:)`. -/
+theorem canAcceptChunk_spec (consumed : Int64) (incoming : Int64) (limit : Int64) :
+    canAcceptChunk_pre consumed incoming limit → canAcceptChunk_post consumed incoming limit (canAcceptChunk consumed incoming limit) := by
+  unfold canAcceptChunk_pre canAcceptChunk_post canAcceptChunk
+  bv_decide
+
+/-- Precondition of `JSONLinesReader.canBufferCarry(carryCount:incoming:limit:)`. -/
+def canBufferCarry_pre (carryCount : Int64) (incoming : Int64) (limit : Int64) : Prop :=
+  (carryCount ≥ 0) ∧ (incoming ≥ 0) ∧ (limit ≥ 0) ∧ (carryCount ≤ limit)
+
+/-- Postcondition of `JSONLinesReader.canBufferCarry(carryCount:incoming:limit:)`. -/
+def canBufferCarry_post (carryCount : Int64) (incoming : Int64) (limit : Int64) (result : Bool) : Prop :=
+  ((result = true) → (incoming ≤ (limit - carryCount)))
+
+/-- Executable Lean 4 model lifted from `JSONLinesReader.canBufferCarry(carryCount:incoming:limit:)`. -/
+def canBufferCarry (carryCount : Int64) (incoming : Int64) (limit : Int64) : Bool :=
+  (decide (incoming ≤ (limit - carryCount)))
+
+/-- Kernel-checked functional specification theorem for `JSONLinesReader.canBufferCarry(carryCount:incoming:limit:)`. -/
+theorem canBufferCarry_spec (carryCount : Int64) (incoming : Int64) (limit : Int64) :
+    canBufferCarry_pre carryCount incoming limit → canBufferCarry_post carryCount incoming limit (canBufferCarry carryCount incoming limit) := by
+  unfold canBufferCarry_pre canBufferCarry_post canBufferCarry
+  bv_decide
+
 /-- Precondition of `JSONNesting.updateDeepestNesting(depth:deepest:)`. -/
 def updateDeepestNesting_pre (depth : Int64) (deepest : Int64) : Prop :=
   (depth ≥ 0) ∧ (deepest ≥ 0)

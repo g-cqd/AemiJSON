@@ -5,7 +5,7 @@ import AemiKernel
 // shape, escape validity, UTF-8 well-formedness); in lenient mode it scans permissively.
 @safe struct TapeBuilder: ~Copyable {
     let p: UnsafePointer<UInt8>
-    let n: Int
+    var n: Int
     let strict: Bool
     let json5: Bool
     let checkDuplicates: Bool

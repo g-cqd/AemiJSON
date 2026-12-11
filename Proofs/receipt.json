@@ -15,6 +15,24 @@
       "statementFingerprint" : "b459bf9f2f069e07b507a34ec9e422c6a9ebc7a2dbce793deed4f6f10b60a6d6"
     },
     {
+      "codeFingerprint" : "83916be304d2245e32e8a0f5bc236594a59ce5307f3ffccb7a301afaccab0679",
+      "declaration" : "JSONLinesReader.canAcceptChunk(consumed:incoming:limit:)",
+      "line" : 43,
+      "path" : "Sources/AemiJSONEngine/Core/JSONLinesReader.swift",
+      "reference" : "smt2:canAcceptChunk",
+      "role" : "realizes",
+      "statementFingerprint" : "d54ae7051061f4030c631f434e03fab3ea63d22597739f987c218974cd72fb9c"
+    },
+    {
+      "codeFingerprint" : "06e51207c159a463bcd98da7a5fd242975908c72f571c32040d57693cb2dcd75",
+      "declaration" : "JSONLinesReader.canBufferCarry(carryCount:incoming:limit:)",
+      "line" : 56,
+      "path" : "Sources/AemiJSONEngine/Core/JSONLinesReader.swift",
+      "reference" : "smt2:canBufferCarry",
+      "role" : "realizes",
+      "statementFingerprint" : "be6fec227bf42eaece4fbb4352f306715f191699eb7afecd6dc718fdf10a481f"
+    },
+    {
       "codeFingerprint" : "61910935b8e69c3a0bcf4d8016a36ae249f314f2a1fc7eab6a7c44a6f7ae2cb6",
       "declaration" : "JSONNesting.updateDeepestNesting(depth:deepest:)",
       "line" : 6,
@@ -92,8 +110,8 @@
     {
       "mode" : "solver",
       "prover" : "smt2",
-      "solverChecksPassed" : 9,
-      "statementsChecked" : 25,
+      "solverChecksPassed" : 11,
+      "statementsChecked" : 33,
       "toolchain" : "z3"
     }
   ],
