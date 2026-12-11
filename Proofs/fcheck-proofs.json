@@ -6,14 +6,14 @@
       "verify": true
     },
     "require": [
-      "smt2:aux",
-      "smt2:flags",
-      "smt2:length",
-      "smt2:low",
       "smt2:packContainerSlot",
       "smt2:packScalarSlot",
+      "smt2:rawAux",
+      "smt2:rawFlags",
+      "smt2:rawLength",
+      "smt2:rawLow",
+      "smt2:rawTag",
       "smt2:resolveArrayIndex",
-      "smt2:tag",
       "smt2:updateDeepestNesting"
     ]
   }

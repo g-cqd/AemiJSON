@@ -52,20 +52,20 @@ enum JSONPathEvaluator {
     }
 
     /// Normalizes an RFC 9535 array index selector (supporting negative indices from the end)
-    /// without signed overflow, returning `-1` when out of bounds.
+    /// without signed overflow, returning `count` as an out-of-bounds sentinel when invalid.
     ///
     /// @fc:proof realizes smt2:resolveArrayIndex
     /// @fc:spec requires: count >= 0
     /// @fc:spec requires: count <= 268_435_455
-    /// @fc:spec ensures: result >= -1
-    /// @fc:spec ensures: result < count || result == -1
+    /// @fc:spec ensures: result >= 0
+    /// @fc:spec ensures: result <= count
     /// @fc:spec ensures: implies(idx >= 0 && idx < count, result == idx)
     static func resolveArrayIndex(_ idx: Int, count: Int) -> Int {
         if idx >= 0 {
-            return idx < count ? idx : -1
+            return idx < count ? idx : count
         }
-        if idx < -count {
-            return -1
+        if idx < 0 - count {
+            return count
         }
         return count + idx
     }
@@ -88,8 +88,9 @@ enum JSONPathEvaluator {
                 }
             case .index(let idx):
                 if node.isArray {
-                    let real = resolveArrayIndex(idx, count: node.count)
-                    if real >= 0 { out.append(node[index: real]) }
+                    let c = node.count
+                    let real = resolveArrayIndex(idx, count: c)
+                    if real < c { out.append(node[index: real]) }
                 }
             case .slice(let start, let end, let step):
                 if node.isArray { appendSlice(node, start, end, step, &out) }

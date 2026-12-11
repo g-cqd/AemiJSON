@@ -6,13 +6,13 @@
   ],
   "citations" : [
     {
-      "codeFingerprint" : "9fde769b1f7cfc63f0cf54c6a25316ce5630100b427fb9b75c9816cbea9bae6a",
+      "codeFingerprint" : "c700e232219c173fa3904a91033b8d468b28dcc90062c618862e8e68aa4a380c",
       "declaration" : "JSONPathEvaluator.resolveArrayIndex(_:count:)",
       "line" : 57,
       "path" : "Sources/AemiJSONCore/Query/JSONPathEvaluator.swift",
       "reference" : "smt2:resolveArrayIndex",
       "role" : "realizes",
-      "statementFingerprint" : "5cf676933672df45ba7ca237e50179d8e4354f56e77d826819cf1d031bfab1d1"
+      "statementFingerprint" : "b459bf9f2f069e07b507a34ec9e422c6a9ebc7a2dbce793deed4f6f10b60a6d6"
     },
     {
       "codeFingerprint" : "61910935b8e69c3a0bcf4d8016a36ae249f314f2a1fc7eab6a7c44a6f7ae2cb6",
@@ -24,67 +24,67 @@
       "statementFingerprint" : "f77f982133dcc4ab4b9a9bae433e3b9e62acbfe8d1ee433daf47778d1b47f4c1"
     },
     {
-      "codeFingerprint" : "9f4629bb9e6b361e7e65ea825396a495c3255018a36ef317018ba1675aeccee9",
+      "codeFingerprint" : "7772f6affe737cae87ab746bf8264735a0d273ccb4707ed95d2e365a772c1ebe",
       "declaration" : "Slot.packScalarSlot(_:offset:length:flags:)",
       "line" : 35,
       "path" : "Sources/AemiJSONEngine/Core/Tape.swift",
       "reference" : "smt2:packScalarSlot",
       "role" : "realizes",
-      "statementFingerprint" : "36c36db9474511a355877444fd5f4bb750ad9b9a06fe076e40576fcc5eaa5dff"
+      "statementFingerprint" : "f1492a4f404cae7221c510c4e80627e04ae684ee28fed131f22e30b0515db476"
     },
     {
-      "codeFingerprint" : "e35febd69fc0c46827acb744e65acb3c617819d7fccff5ba88980ea3baa44672",
+      "codeFingerprint" : "019b4e436a6975a20898f03a2b9c0d65d51167b7b93452f4dcbb347f2b6c278b",
       "declaration" : "Slot.packContainerSlot(_:count:next:)",
-      "line" : 49,
+      "line" : 50,
       "path" : "Sources/AemiJSONEngine/Core/Tape.swift",
       "reference" : "smt2:packContainerSlot",
       "role" : "realizes",
-      "statementFingerprint" : "a96a44ee23cbfe5d53e5aa961712dd5d508d19c4270dd1e7f2e501e6dfe64acd"
+      "statementFingerprint" : "9b959065acf88e56a0a13f856ba4cfd45818958704f7233e84cf4c6062d429d8"
     },
     {
-      "codeFingerprint" : "c4e9064a6f09b6ad2cb85538637e8d92b7b4d140651f7ba958c649eee63ca47d",
-      "declaration" : "Slot.tag(_:)",
-      "line" : 81,
+      "codeFingerprint" : "46c33dc0599cfe39b4177342ba5058b3b6947a38e7b96e4f1d48fa16bf484ac7",
+      "declaration" : "Slot.rawTag(_:)",
+      "line" : 83,
       "path" : "Sources/AemiJSONEngine/Core/Tape.swift",
-      "reference" : "smt2:tag",
+      "reference" : "smt2:rawTag",
       "role" : "realizes",
-      "statementFingerprint" : "277af5fe4606f589a0d3e4d66fbebce9ac55f4560988ecaa5b88998b3e3679da"
+      "statementFingerprint" : "20e1f7968b8f6c3c26545a9d37da812e5a3f8310e9276b0dfa066deca7f68989"
     },
     {
-      "codeFingerprint" : "5b82a1992f1404a7b50707034f92e217d54e30bc070ff09c982b8b5871896956",
-      "declaration" : "Slot.low(_:)",
-      "line" : 87,
+      "codeFingerprint" : "546a8d88e74869b06be1dd779d647b6bb2b60602bc36f7c2b44ecc2682ab7575",
+      "declaration" : "Slot.rawLow(_:)",
+      "line" : 89,
       "path" : "Sources/AemiJSONEngine/Core/Tape.swift",
-      "reference" : "smt2:low",
+      "reference" : "smt2:rawLow",
       "role" : "realizes",
-      "statementFingerprint" : "531f688fce2a56833b4dfde482604507996e5e3b83fbb445b22cb6a69c99d751"
+      "statementFingerprint" : "b86f38a213ed59c5b05e8272bd74e827a181e84f58269a8d0a6765aa503b6c22"
     },
     {
-      "codeFingerprint" : "42f0647c86aef5998284635efa3953bf1e5e887e607b3b0f908af86b40c1600e",
-      "declaration" : "Slot.aux(_:)",
-      "line" : 94,
+      "codeFingerprint" : "2fba8ec4f0215900028910ab742ba171b912ac626f3d1b682479ed31720db60a",
+      "declaration" : "Slot.rawAux(_:)",
+      "line" : 95,
       "path" : "Sources/AemiJSONEngine/Core/Tape.swift",
-      "reference" : "smt2:aux",
+      "reference" : "smt2:rawAux",
       "role" : "realizes",
-      "statementFingerprint" : "07031de8b7a7013261f597880f79fe94a6f0428878a456e20f531ce3a5d184a9"
+      "statementFingerprint" : "51475be2836a0f6af45292caf83ea6703fe8405abf804e9a74a61aa733f79085"
     },
     {
-      "codeFingerprint" : "c4b587991fd2495a063eda2064cde96df0c62459873d7948b2668a49918ef87d",
-      "declaration" : "Slot.length(_:)",
+      "codeFingerprint" : "676baeaa809c078a31eae57959a8689bb48d93f7f025c76bdc8c8baa96c6ca1f",
+      "declaration" : "Slot.rawLength(_:)",
       "line" : 101,
       "path" : "Sources/AemiJSONEngine/Core/Tape.swift",
-      "reference" : "smt2:length",
+      "reference" : "smt2:rawLength",
       "role" : "realizes",
-      "statementFingerprint" : "d7584b7a3dab28a26cb6de395cda9af0e53b3ad89802e030e1c171c1886189c5"
+      "statementFingerprint" : "b98bf955c3ce7fd1f6ba86646764b72584de1e6083a9b5b7c14d46b2a95614b6"
     },
     {
-      "codeFingerprint" : "412c90d49338672d77a7b794eafe35b35c3ece25293f203f15258d49e147c8b5",
-      "declaration" : "Slot.flags(_:)",
-      "line" : 108,
+      "codeFingerprint" : "5ceb2e836fd5f1dcd20e590b993b2d7a28e924bdb1c43c8b23d4aec3f7c57221",
+      "declaration" : "Slot.rawFlags(_:)",
+      "line" : 107,
       "path" : "Sources/AemiJSONEngine/Core/Tape.swift",
-      "reference" : "smt2:flags",
+      "reference" : "smt2:rawFlags",
       "role" : "realizes",
-      "statementFingerprint" : "96b7a78a81442c4088c39d09f24cd0603a0467df2e11abf0e114f46edb400a3d"
+      "statementFingerprint" : "4384b792e302a4a456e1fcf81a26aa5b49a12a68ec9b40333a1173b49328d099"
     }
   ],
   "findings" : [],

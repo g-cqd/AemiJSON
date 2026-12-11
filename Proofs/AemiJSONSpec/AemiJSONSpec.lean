@@ -11,11 +11,11 @@ def resolveArrayIndex_pre (idx : Int64) (count : Int64) : Prop :=
 
 /-- Postcondition of `JSONPathEvaluator.resolveArrayIndex(_:count:)`. -/
 def resolveArrayIndex_post (idx : Int64) (count : Int64) (result : Int64) : Prop :=
-  (result ≥ (-1)) ∧ ((result < count) ∨ (result = (-1))) ∧ (((idx ≥ 0) ∧ (idx < count)) → (result = idx))
+  (result ≥ 0) ∧ (result ≤ count) ∧ (((idx ≥ 0) ∧ (idx < count)) → (result = idx))
 
 /-- Executable Lean 4 model lifted from `JSONPathEvaluator.resolveArrayIndex(_:count:)`. -/
 def resolveArrayIndex (idx : Int64) (count : Int64) : Int64 :=
-  if (idx ≥ 0) then (if (idx < count) then idx else (-1)) else if (idx < (-count)) then (-1) else (count + idx)
+  if (idx ≥ 0) then (if (idx < count) then idx else count) else if (idx < (0 - count)) then count else (count + idx)
 
 /-- Kernel-checked functional specification theorem for `JSONPathEvaluator.resolveArrayIndex(_:count:)`. -/
 theorem resolveArrayIndex_spec (idx : Int64) (count : Int64) :
@@ -42,129 +42,129 @@ theorem updateDeepestNesting_spec (depth : Int64) (deepest : Int64) :
   bv_decide
 
 /-- Precondition of `Slot.packScalarSlot(_:offset:length:flags:)`. -/
-def packScalarSlot_pre (tag : UInt8) (offset : UInt32) (length : UInt32) (flags : UInt64) : Prop :=
-  (tag ≤ 15) ∧ (length ≤ 67_108_863) ∧ (flags ≤ 3)
+def packScalarSlot_pre (tag : UInt64) (offset : UInt64) (length : UInt64) (flags : UInt64) : Prop :=
+  (tag ≤ 15) ∧ (offset ≤ 4_294_967_295) ∧ (length ≤ 67_108_863) ∧ (flags ≤ 3)
 
 /-- Postcondition of `Slot.packScalarSlot(_:offset:length:flags:)`. -/
-def packScalarSlot_post (tag : UInt8) (offset : UInt32) (length : UInt32) (flags : UInt64) (result : UInt64) : Prop :=
-  (((result >>> 60)) = (UInt64.ofBitVec (BitVec.zeroExtend 64 (tag).toBitVec))) ∧ (((result &&& 0xFFFF_FFFF)) = (UInt64.ofBitVec (BitVec.zeroExtend 64 (offset).toBitVec))) ∧ (((((result >>> 32)) &&& 0x0FFF_FFFF)) = (((((UInt64.ofBitVec (BitVec.zeroExtend 64 (length).toBitVec)) <<< 2)) ||| flags)))
+def packScalarSlot_post (tag : UInt64) (offset : UInt64) (length : UInt64) (flags : UInt64) (result : UInt64) : Prop :=
+  (((result >>> 60)) = tag) ∧ (((result &&& 0xFFFF_FFFF)) = offset) ∧ (((((result >>> 32)) &&& 0x0FFF_FFFF)) = ((((length <<< 2)) ||| flags)))
 
 /-- Executable Lean 4 model lifted from `Slot.packScalarSlot(_:offset:length:flags:)`. -/
-def packScalarSlot (tag : UInt8) (offset : UInt32) (length : UInt32) (flags : UInt64) : UInt64 :=
-  (((((UInt64.ofBitVec (BitVec.zeroExtend 64 (tag).toBitVec)) <<< 60)) ||| (((((((((UInt64.ofBitVec (BitVec.zeroExtend 64 (length).toBitVec)) <<< 2)) ||| flags)) &&& 0x0FFF_FFFF)) <<< 32))) ||| (UInt64.ofBitVec (BitVec.zeroExtend 64 (offset).toBitVec)))
+def packScalarSlot (tag : UInt64) (offset : UInt64) (length : UInt64) (flags : UInt64) : UInt64 :=
+  ((((tag <<< 60)) ||| ((((((((length <<< 2)) ||| flags)) &&& 0x0FFF_FFFF)) <<< 32))) ||| ((offset &&& 0xFFFF_FFFF)))
 
 /-- Kernel-checked functional specification theorem for `Slot.packScalarSlot(_:offset:length:flags:)`. -/
-theorem packScalarSlot_spec (tag : UInt8) (offset : UInt32) (length : UInt32) (flags : UInt64) :
+theorem packScalarSlot_spec (tag : UInt64) (offset : UInt64) (length : UInt64) (flags : UInt64) :
     packScalarSlot_pre tag offset length flags → packScalarSlot_post tag offset length flags (packScalarSlot tag offset length flags) := by
   unfold packScalarSlot_pre packScalarSlot_post packScalarSlot
   bv_decide
 
 /-- Precondition of `Slot.packContainerSlot(_:count:next:)`. -/
-def packContainerSlot_pre (tag : UInt8) (count : UInt32) (next : UInt32) : Prop :=
-  (tag ≤ 15) ∧ (count ≤ 268_435_455)
+def packContainerSlot_pre (tag : UInt64) (count : UInt64) (next : UInt64) : Prop :=
+  (tag ≤ 15) ∧ (count ≤ 268_435_455) ∧ (next ≤ 4_294_967_295)
 
 /-- Postcondition of `Slot.packContainerSlot(_:count:next:)`. -/
-def packContainerSlot_post (tag : UInt8) (count : UInt32) (next : UInt32) (result : UInt64) : Prop :=
-  (((result >>> 60)) = (UInt64.ofBitVec (BitVec.zeroExtend 64 (tag).toBitVec))) ∧ (((result &&& 0xFFFF_FFFF)) = (UInt64.ofBitVec (BitVec.zeroExtend 64 (next).toBitVec))) ∧ (((((result >>> 32)) &&& 0x0FFF_FFFF)) = (UInt64.ofBitVec (BitVec.zeroExtend 64 (count).toBitVec)))
+def packContainerSlot_post (tag : UInt64) (count : UInt64) (next : UInt64) (result : UInt64) : Prop :=
+  (((result >>> 60)) = tag) ∧ (((result &&& 0xFFFF_FFFF)) = next) ∧ (((((result >>> 32)) &&& 0x0FFF_FFFF)) = count)
 
 /-- Executable Lean 4 model lifted from `Slot.packContainerSlot(_:count:next:)`. -/
-def packContainerSlot (tag : UInt8) (count : UInt32) (next : UInt32) : UInt64 :=
-  (((((UInt64.ofBitVec (BitVec.zeroExtend 64 (tag).toBitVec)) <<< 60)) ||| (((((UInt64.ofBitVec (BitVec.zeroExtend 64 (count).toBitVec)) &&& 0x0FFF_FFFF)) <<< 32))) ||| (UInt64.ofBitVec (BitVec.zeroExtend 64 (next).toBitVec)))
+def packContainerSlot (tag : UInt64) (count : UInt64) (next : UInt64) : UInt64 :=
+  ((((tag <<< 60)) ||| ((((count &&& 0x0FFF_FFFF)) <<< 32))) ||| ((next &&& 0xFFFF_FFFF)))
 
 /-- Kernel-checked functional specification theorem for `Slot.packContainerSlot(_:count:next:)`. -/
-theorem packContainerSlot_spec (tag : UInt8) (count : UInt32) (next : UInt32) :
+theorem packContainerSlot_spec (tag : UInt64) (count : UInt64) (next : UInt64) :
     packContainerSlot_pre tag count next → packContainerSlot_post tag count next (packContainerSlot tag count next) := by
   unfold packContainerSlot_pre packContainerSlot_post packContainerSlot
   bv_decide
 
-/-- Precondition of `Slot.tag(_:)`. -/
-def tag_pre (s : UInt64) : Prop :=
+/-- Precondition of `Slot.rawTag(_:)`. -/
+def rawTag_pre (s : UInt64) : Prop :=
   True
 
-/-- Postcondition of `Slot.tag(_:)`. -/
-def tag_post (s : UInt64) (result : UInt8) : Prop :=
+/-- Postcondition of `Slot.rawTag(_:)`. -/
+def rawTag_post (s : UInt64) (result : UInt64) : Prop :=
   (result ≤ 15)
 
-/-- Executable Lean 4 model lifted from `Slot.tag(_:)`. -/
-def tag (s : UInt64) : UInt8 :=
-  (UInt8.ofBitVec (BitVec.zeroExtend 8 ((s >>> 60)).toBitVec))
+/-- Executable Lean 4 model lifted from `Slot.rawTag(_:)`. -/
+def rawTag (s : UInt64) : UInt64 :=
+  (s >>> 60)
 
-/-- Kernel-checked functional specification theorem for `Slot.tag(_:)`. -/
-theorem tag_spec (s : UInt64) :
-    tag_pre s → tag_post s (tag s) := by
-  unfold tag_pre tag_post tag
+/-- Kernel-checked functional specification theorem for `Slot.rawTag(_:)`. -/
+theorem rawTag_spec (s : UInt64) :
+    rawTag_pre s → rawTag_post s (rawTag s) := by
+  unfold rawTag_pre rawTag_post rawTag
   bv_decide
 
-/-- Precondition of `Slot.low(_:)`. -/
-def low_pre (s : UInt64) : Prop :=
+/-- Precondition of `Slot.rawLow(_:)`. -/
+def rawLow_pre (s : UInt64) : Prop :=
   True
 
-/-- Postcondition of `Slot.low(_:)`. -/
-def low_post (s : UInt64) (result : Int64) : Prop :=
-  (result ≥ 0) ∧ (result ≤ 4_294_967_295)
+/-- Postcondition of `Slot.rawLow(_:)`. -/
+def rawLow_post (s : UInt64) (result : UInt64) : Prop :=
+  (result ≤ 4_294_967_295)
 
-/-- Executable Lean 4 model lifted from `Slot.low(_:)`. -/
-def low (s : UInt64) : Int64 :=
-  (Int64.ofBitVec (BitVec.zeroExtend 64 ((s &&& 0xFFFF_FFFF)).toBitVec))
+/-- Executable Lean 4 model lifted from `Slot.rawLow(_:)`. -/
+def rawLow (s : UInt64) : UInt64 :=
+  (s &&& 0xFFFF_FFFF)
 
-/-- Kernel-checked functional specification theorem for `Slot.low(_:)`. -/
-theorem low_spec (s : UInt64) :
-    low_pre s → low_post s (low s) := by
-  unfold low_pre low_post low
+/-- Kernel-checked functional specification theorem for `Slot.rawLow(_:)`. -/
+theorem rawLow_spec (s : UInt64) :
+    rawLow_pre s → rawLow_post s (rawLow s) := by
+  unfold rawLow_pre rawLow_post rawLow
   bv_decide
 
-/-- Precondition of `Slot.aux(_:)`. -/
-def aux_pre (s : UInt64) : Prop :=
+/-- Precondition of `Slot.rawAux(_:)`. -/
+def rawAux_pre (s : UInt64) : Prop :=
   True
 
-/-- Postcondition of `Slot.aux(_:)`. -/
-def aux_post (s : UInt64) (result : Int64) : Prop :=
-  (result ≥ 0) ∧ (result ≤ 268_435_455)
+/-- Postcondition of `Slot.rawAux(_:)`. -/
+def rawAux_post (s : UInt64) (result : UInt64) : Prop :=
+  (result ≤ 268_435_455)
 
-/-- Executable Lean 4 model lifted from `Slot.aux(_:)`. -/
-def aux (s : UInt64) : Int64 :=
-  (Int64.ofBitVec (BitVec.zeroExtend 64 ((((s >>> 32)) &&& 0x0FFF_FFFF)).toBitVec))
+/-- Executable Lean 4 model lifted from `Slot.rawAux(_:)`. -/
+def rawAux (s : UInt64) : UInt64 :=
+  (((s >>> 32)) &&& 0x0FFF_FFFF)
 
-/-- Kernel-checked functional specification theorem for `Slot.aux(_:)`. -/
-theorem aux_spec (s : UInt64) :
-    aux_pre s → aux_post s (aux s) := by
-  unfold aux_pre aux_post aux
+/-- Kernel-checked functional specification theorem for `Slot.rawAux(_:)`. -/
+theorem rawAux_spec (s : UInt64) :
+    rawAux_pre s → rawAux_post s (rawAux s) := by
+  unfold rawAux_pre rawAux_post rawAux
   bv_decide
 
-/-- Precondition of `Slot.length(_:)`. -/
-def length_pre (s : UInt64) : Prop :=
+/-- Precondition of `Slot.rawLength(_:)`. -/
+def rawLength_pre (s : UInt64) : Prop :=
   True
 
-/-- Postcondition of `Slot.length(_:)`. -/
-def length_post (s : UInt64) (result : Int64) : Prop :=
-  (result ≥ 0) ∧ (result ≤ 67_108_863)
+/-- Postcondition of `Slot.rawLength(_:)`. -/
+def rawLength_post (s : UInt64) (result : UInt64) : Prop :=
+  (result ≤ 67_108_863)
 
-/-- Executable Lean 4 model lifted from `Slot.length(_:)`. -/
-def length (s : UInt64) : Int64 :=
-  (Int64.ofBitVec (BitVec.zeroExtend 64 ((((((s >>> 32)) &&& 0x0FFF_FFFF)) >>> 2)).toBitVec))
+/-- Executable Lean 4 model lifted from `Slot.rawLength(_:)`. -/
+def rawLength (s : UInt64) : UInt64 :=
+  (((((s >>> 32)) &&& 0x0FFF_FFFF)) >>> 2)
 
-/-- Kernel-checked functional specification theorem for `Slot.length(_:)`. -/
-theorem length_spec (s : UInt64) :
-    length_pre s → length_post s (length s) := by
-  unfold length_pre length_post length
+/-- Kernel-checked functional specification theorem for `Slot.rawLength(_:)`. -/
+theorem rawLength_spec (s : UInt64) :
+    rawLength_pre s → rawLength_post s (rawLength s) := by
+  unfold rawLength_pre rawLength_post rawLength
   bv_decide
 
-/-- Precondition of `Slot.flags(_:)`. -/
-def flags_pre (s : UInt64) : Prop :=
+/-- Precondition of `Slot.rawFlags(_:)`. -/
+def rawFlags_pre (s : UInt64) : Prop :=
   True
 
-/-- Postcondition of `Slot.flags(_:)`. -/
-def flags_post (s : UInt64) (result : Int64) : Prop :=
-  (result ≥ 0) ∧ (result ≤ 3)
+/-- Postcondition of `Slot.rawFlags(_:)`. -/
+def rawFlags_post (s : UInt64) (result : UInt64) : Prop :=
+  (result ≤ 3)
 
-/-- Executable Lean 4 model lifted from `Slot.flags(_:)`. -/
-def flags (s : UInt64) : Int64 :=
-  (Int64.ofBitVec (BitVec.zeroExtend 64 ((((((s >>> 32)) &&& 0x0FFF_FFFF)) &&& 3)).toBitVec))
+/-- Executable Lean 4 model lifted from `Slot.rawFlags(_:)`. -/
+def rawFlags (s : UInt64) : UInt64 :=
+  (((((s >>> 32)) &&& 0x0FFF_FFFF)) &&& 3)
 
-/-- Kernel-checked functional specification theorem for `Slot.flags(_:)`. -/
-theorem flags_spec (s : UInt64) :
-    flags_pre s → flags_post s (flags s) := by
-  unfold flags_pre flags_post flags
+/-- Kernel-checked functional specification theorem for `Slot.rawFlags(_:)`. -/
+theorem rawFlags_spec (s : UInt64) :
+    rawFlags_pre s → rawFlags_post s (rawFlags s) := by
+  unfold rawFlags_pre rawFlags_post rawFlags
   bv_decide
 
 end AemiJSONSpec
