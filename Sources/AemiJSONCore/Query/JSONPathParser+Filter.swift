@@ -210,8 +210,8 @@ extension JSONPathParser {
         i += 1
         let id = relQueryCount
         relQueryCount += 1
-        let segs = try parseSegments()
-        return RelQuery(id: id, fromRoot: fromRoot, segments: segs)
+        let parsed = try parseSegmentsWithBracketWS()
+        return RelQuery(id: id, fromRoot: fromRoot, segments: parsed.segments, hasBracketWS: parsed.hasBracketWS)
     }
 
     // RFC 9535 `number = (int / "-0") [ frac ] [ exp ]`: a leading-zero-free integer part (but `-0`

@@ -59,12 +59,15 @@ struct RelQuery: Sendable {
     let id: Int
     let fromRoot: Bool
     let segments: [PathSegment]
+    let hasBracketWS: Bool
 
     /// RFC 9535 singular-query: a query producing at most one node — only single name/index
-    /// selectors, no wildcards, slices, filters, multi-selectors, or descendant segments. Required
+    /// selectors, no wildcards, slices, filters, multi-selectors, descendant segments, or
+    /// whitespace inside singular bracket segments (`name-segment` / `index-segment`). Required
     /// of query operands in comparisons and of `length()`/`match()`/`search()` value arguments.
     var isSingular: Bool {
-        segments.allSatisfy { seg in
+        guard !hasBracketWS else { return false }
+        return segments.allSatisfy { seg in
             guard case .child(let sels) = seg, sels.count == 1 else { return false }
             switch sels[0] {
                 case .name, .index: return true

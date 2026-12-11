@@ -87,9 +87,14 @@ struct JSONPathParser {
     }
 
     mutating func parseSegments() throws(JSONPathError) -> [PathSegment] {
+        try parseSegmentsWithBracketWS().segments
+    }
+
+    mutating func parseSegmentsWithBracketWS() throws(JSONPathError) -> (segments: [PathSegment], hasBracketWS: Bool) {
         try enter()
         defer { depth -= 1 }
         var segs: [PathSegment] = []
+        var hasBracketWS = false
         // `segments = *(S segment)`: whitespace may precede a segment but is not consumed when no
         // segment follows, so a trailing run of whitespace is left for `parseRoot` to reject.
         while true {
@@ -108,13 +113,15 @@ struct JSONPathParser {
                     segs.append(.child([try parseDotSelector()]))
                 }
             } else if c == 0x5B {  // '['
-                segs.append(.child(try parseBracket()))
+                let bracket = try parseBracketWithWS()
+                if bracket.hadInnerWS { hasBracketWS = true }
+                segs.append(.child(bracket.selectors))
             } else {
                 i = save
-                return segs
+                return (segs, hasBracketWS)
             }
         }
-        return segs
+        return (segs, hasBracketWS)
     }
 
     mutating func parseAfterDescendant() throws(JSONPathError) -> [Selector] {
@@ -151,15 +158,24 @@ struct JSONPathParser {
     }
 
     mutating func parseBracket() throws(JSONPathError) -> [Selector] {
+        try parseBracketWithWS().selectors
+    }
+
+    mutating func parseBracketWithWS() throws(JSONPathError) -> (selectors: [Selector], hadInnerWS: Bool) {
         try expect(0x5B)  // '['
         var sels: [Selector] = []
+        var hadInnerWS = false
         repeat {
+            let beforeLeading = i
             skipWS()
+            if i != beforeLeading { hadInnerWS = true }
             sels.append(try parseBracketSelector())
+            let beforeTrailing = i
             skipWS()
+            if i != beforeTrailing { hadInnerWS = true }
         } while consumeComma()
         try expect(0x5D)  // ']'
-        return sels
+        return (sels, hadInnerWS)
     }
 
     mutating func consumeComma() -> Bool {
