@@ -47,11 +47,11 @@ def packScalarSlot_pre (tag : UInt64) (offset : UInt64) (length : UInt64) (flags
 
 /-- Postcondition of `Slot.packScalarSlot(_:offset:length:flags:)`. -/
 def packScalarSlot_post (tag : UInt64) (offset : UInt64) (length : UInt64) (flags : UInt64) (result : UInt64) : Prop :=
-  (((result >>> 60)) = tag) ∧ (((result &&& 0xFFFF_FFFF)) = offset) ∧ (((((result >>> 32)) &&& 0x0FFF_FFFF)) = ((((length <<< 2)) ||| flags)))
+  (((result >>> 60)) = tag) ∧ (((result &&& 0xFFFF_FFFF)) = offset) ∧ (((((result >>> 34)) &&& 0x3FF_FFFF)) = length) ∧ (((((result >>> 32)) &&& 3)) = flags)
 
 /-- Executable Lean 4 model lifted from `Slot.packScalarSlot(_:offset:length:flags:)`. -/
 def packScalarSlot (tag : UInt64) (offset : UInt64) (length : UInt64) (flags : UInt64) : UInt64 :=
-  ((((tag <<< 60)) ||| ((((((((length <<< 2)) ||| flags)) &&& 0x0FFF_FFFF)) <<< 32))) ||| ((offset &&& 0xFFFF_FFFF)))
+  ((((tag <<< 60)) ||| ((((((length &&& 0x3FF_FFFF)) <<< 34)) ||| ((((flags &&& 3)) <<< 32))))) ||| ((offset &&& 0xFFFF_FFFF)))
 
 /-- Kernel-checked functional specification theorem for `Slot.packScalarSlot(_:offset:length:flags:)`. -/
 theorem packScalarSlot_spec (tag : UInt64) (offset : UInt64) (length : UInt64) (flags : UInt64) :

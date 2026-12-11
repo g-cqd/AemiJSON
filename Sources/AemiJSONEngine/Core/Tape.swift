@@ -39,10 +39,11 @@ public enum Slot {
     /// @fc:spec requires: flags <= 3
     /// @fc:spec ensures: (result >> 60) == tag
     /// @fc:spec ensures: (result & 0xFFFF_FFFF) == offset
-    /// @fc:spec ensures: ((result >> 32) & 0x0FFF_FFFF) == ((length << 2) | flags)
+    /// @fc:spec ensures: ((result >> 34) & 0x3FF_FFFF) == length
+    /// @fc:spec ensures: ((result >> 32) & 3) == flags
     @inline(__always)
     static func packScalarSlot(_ tag: UInt64, offset: UInt64, length: UInt64, flags: UInt64) -> UInt64 {
-        (tag << 60) | ((((length << 2) | flags) & 0x0FFF_FFFF) << 32) | (offset & 0xFFFF_FFFF)
+        (tag << 60) | (((length & 0x3FF_FFFF) << 34) | ((flags & 3) << 32)) | (offset & 0xFFFF_FFFF)
     }
 
     /// Packs a 64-bit container tape slot (`tag` in bits 60..63, `count` in bits 32..59, `next` in bits 0..31).

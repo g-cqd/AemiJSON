@@ -1,6 +1,6 @@
 ; id: packScalarSlot
 ; claim: formal contract and trap-freedom proof for Slot.packScalarSlot(_:offset:length:flags:)
-; expect: sat unsat unsat unsat unsat unsat unsat
+; expect: sat unsat unsat unsat unsat unsat unsat unsat
 (set-logic QF_BV)
 (declare-const |tag| (_ BitVec 64))
 (declare-const |offset| (_ BitVec 64))
@@ -21,7 +21,7 @@
 
 ; obligation: packScalarSlot_trap-freedom_2 (shift amount is within 0..<64)
 (push)
-(assert (and (and (bvule |tag| (_ bv15 64)) (bvule |offset| (_ bv4294967295 64)) (bvule |length| (_ bv67108863 64)) (bvule |flags| (_ bv3 64))) (not (bvult (_ bv2 64) (_ bv64 64)))))
+(assert (and (and (bvule |tag| (_ bv15 64)) (bvule |offset| (_ bv4294967295 64)) (bvule |length| (_ bv67108863 64)) (bvule |flags| (_ bv3 64))) (not (bvult (_ bv34 64) (_ bv64 64)))))
 (check-sat)
 (pop)
 
@@ -33,18 +33,24 @@
 
 ; obligation: packScalarSlot_ensures_1 (postcondition `(result >> 60) == tag` holds on all exit paths)
 (push)
-(assert (and (and (bvule |tag| (_ bv15 64)) (bvule |offset| (_ bv4294967295 64)) (bvule |length| (_ bv67108863 64)) (bvule |flags| (_ bv3 64))) (not (= (bvlshr (bvor (bvor (bvshl |tag| (_ bv60 64)) (bvshl (bvand (bvor (bvshl |length| (_ bv2 64)) |flags|) (_ bv268435455 64)) (_ bv32 64))) (bvand |offset| (_ bv4294967295 64))) (_ bv60 64)) |tag|))))
+(assert (and (and (bvule |tag| (_ bv15 64)) (bvule |offset| (_ bv4294967295 64)) (bvule |length| (_ bv67108863 64)) (bvule |flags| (_ bv3 64))) (not (= (bvlshr (bvor (bvor (bvshl |tag| (_ bv60 64)) (bvor (bvshl (bvand |length| (_ bv67108863 64)) (_ bv34 64)) (bvshl (bvand |flags| (_ bv3 64)) (_ bv32 64)))) (bvand |offset| (_ bv4294967295 64))) (_ bv60 64)) |tag|))))
 (check-sat)
 (pop)
 
 ; obligation: packScalarSlot_ensures_2 (postcondition `(result & 0xFFFF_FFFF) == offset` holds on all exit paths)
 (push)
-(assert (and (and (bvule |tag| (_ bv15 64)) (bvule |offset| (_ bv4294967295 64)) (bvule |length| (_ bv67108863 64)) (bvule |flags| (_ bv3 64))) (not (= (bvand (bvor (bvor (bvshl |tag| (_ bv60 64)) (bvshl (bvand (bvor (bvshl |length| (_ bv2 64)) |flags|) (_ bv268435455 64)) (_ bv32 64))) (bvand |offset| (_ bv4294967295 64))) (_ bv4294967295 64)) |offset|))))
+(assert (and (and (bvule |tag| (_ bv15 64)) (bvule |offset| (_ bv4294967295 64)) (bvule |length| (_ bv67108863 64)) (bvule |flags| (_ bv3 64))) (not (= (bvand (bvor (bvor (bvshl |tag| (_ bv60 64)) (bvor (bvshl (bvand |length| (_ bv67108863 64)) (_ bv34 64)) (bvshl (bvand |flags| (_ bv3 64)) (_ bv32 64)))) (bvand |offset| (_ bv4294967295 64))) (_ bv4294967295 64)) |offset|))))
 (check-sat)
 (pop)
 
-; obligation: packScalarSlot_ensures_3 (postcondition `((result >> 32) & 0x0FFF_FFFF) == ((length << 2) | flags)` holds on all exit paths)
+; obligation: packScalarSlot_ensures_3 (postcondition `((result >> 34) & 0x3FF_FFFF) == length` holds on all exit paths)
 (push)
-(assert (and (and (bvule |tag| (_ bv15 64)) (bvule |offset| (_ bv4294967295 64)) (bvule |length| (_ bv67108863 64)) (bvule |flags| (_ bv3 64))) (not (= (bvand (bvlshr (bvor (bvor (bvshl |tag| (_ bv60 64)) (bvshl (bvand (bvor (bvshl |length| (_ bv2 64)) |flags|) (_ bv268435455 64)) (_ bv32 64))) (bvand |offset| (_ bv4294967295 64))) (_ bv32 64)) (_ bv268435455 64)) (bvor (bvshl |length| (_ bv2 64)) |flags|)))))
+(assert (and (and (bvule |tag| (_ bv15 64)) (bvule |offset| (_ bv4294967295 64)) (bvule |length| (_ bv67108863 64)) (bvule |flags| (_ bv3 64))) (not (= (bvand (bvlshr (bvor (bvor (bvshl |tag| (_ bv60 64)) (bvor (bvshl (bvand |length| (_ bv67108863 64)) (_ bv34 64)) (bvshl (bvand |flags| (_ bv3 64)) (_ bv32 64)))) (bvand |offset| (_ bv4294967295 64))) (_ bv34 64)) (_ bv67108863 64)) |length|))))
+(check-sat)
+(pop)
+
+; obligation: packScalarSlot_ensures_4 (postcondition `((result >> 32) & 3) == flags` holds on all exit paths)
+(push)
+(assert (and (and (bvule |tag| (_ bv15 64)) (bvule |offset| (_ bv4294967295 64)) (bvule |length| (_ bv67108863 64)) (bvule |flags| (_ bv3 64))) (not (= (bvand (bvlshr (bvor (bvor (bvshl |tag| (_ bv60 64)) (bvor (bvshl (bvand |length| (_ bv67108863 64)) (_ bv34 64)) (bvshl (bvand |flags| (_ bv3 64)) (_ bv32 64)))) (bvand |offset| (_ bv4294967295 64))) (_ bv32 64)) (_ bv3 64)) |flags|))))
 (check-sat)
 (pop)
