@@ -218,7 +218,7 @@ enum DateDataDecoding {
     /// Parses the canonical UTC ISO 8601 form `YYYY-MM-DDTHH:MM:SSZ` (exactly 20 ASCII bytes) straight
     /// from `b`, returning the `Date`, or nil for any other shape / out-of-range field / the 1582 reform
     /// year (the caller then defers to Foundation). Delegates the byte parse and calendar arithmetic to
-    /// the shared, Foundation-free ``AemiKernels`` kernel (`adf_parse_iso8601_utc`) — the one place the
+    /// the shared, Foundation-free ``AemiKernels`` kernel (`aemi_parse_iso8601_utc`) — the one place the
     /// AD* family's ISO 8601 parsing lives — and only wraps the resulting Unix-seconds in a `Date`.
     static func fastISO8601(_ b: UnsafeBufferPointer<UInt8>) -> Date? {
         guard let base = b.baseAddress,

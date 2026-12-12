@@ -1,7 +1,7 @@
 internal import AemiKernel
 internal import AemiKernels
 
-/// Selective On-Demand JSON structural index powered by `CAemiKernels/adf_json_stage1` (Langdale & Lemire,
+/// Selective On-Demand JSON structural index powered by `CAemiKernels/aemi_json_stage1` (Langdale & Lemire,
 /// VLDB 2019; Keiser & Lemire, Software: Practice & Experience 2024: *On-Demand JSON*).
 ///
 /// Runs a single SIMD pass (UTF-8 validation + 64-byte `PMULL`/NEON structural indexing at ~4.6 GB/s on
