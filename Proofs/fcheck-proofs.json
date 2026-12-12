@@ -8,6 +8,10 @@
     "require": [
       "smt2:canAcceptChunk",
       "smt2:canBufferCarry",
+      "smt2:clampedPositiveLimit",
+      "smt2:clampedSliceBound",
+      "smt2:isActiveSliceStep",
+      "smt2:isExceedingNestingLimit",
       "smt2:packContainerSlot",
       "smt2:packScalarSlot",
       "smt2:rawAux",

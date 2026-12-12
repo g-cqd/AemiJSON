@@ -51,6 +51,27 @@ enum JSONPathEvaluator {
         }
     }
 
+    /// Clamps an RFC 9535 array slice bound into `0 ... count`.
+    ///
+    /// @fc:proof realizes smt2:clampedSliceBound
+    /// @fc:spec requires: count >= 0
+    /// @fc:spec ensures: result >= 0
+    /// @fc:spec ensures: result <= count
+    static func clampedSliceBound(_ value: Int, count: Int) -> Int {
+        if value < 0 { return 0 }
+        if value > count { return count }
+        return value
+    }
+
+    /// Checks whether a JSONPath slice `step` is non-zero (RFC 9535 §2.3.4.2.2).
+    ///
+    /// @fc:proof realizes smt2:isActiveSliceStep
+    /// @fc:spec ensures: implies(result, step != 0)
+    /// @fc:spec ensures: implies(step == 0, !result)
+    static func isActiveSliceStep(_ step: Int) -> Bool {
+        step != 0
+    }
+
     /// Normalizes an RFC 9535 array index selector (supporting negative indices from the end)
     /// without signed overflow, returning `count` as an out-of-bounds sentinel when invalid.
     ///

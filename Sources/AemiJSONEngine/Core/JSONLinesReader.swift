@@ -34,8 +34,17 @@ public struct JSONLinesReader {
         maxTotalBytes: Int = 1024 * 1024 * 1024
     ) {
         self.options = options
-        self.maxLineBytes = max(1, maxLineBytes)
-        self.maxTotalBytes = max(1, maxTotalBytes)
+        self.maxLineBytes = Self.clampedPositiveLimit(maxLineBytes)
+        self.maxTotalBytes = Self.clampedPositiveLimit(maxTotalBytes)
+    }
+
+    /// Clamps any configured byte limit to at least 1 byte.
+    ///
+    /// @fc:proof realizes smt2:clampedPositiveLimit
+    /// @fc:spec ensures: result >= 1
+    /// @fc:spec ensures: implies(limit >= 1, result == limit)
+    static func clampedPositiveLimit(_ limit: Int) -> Int {
+        limit < 1 ? 1 : limit
     }
 
     /// Checks whether accepting `incoming` additional bytes stays within `limit` without signed overflow.

@@ -5,6 +5,42 @@ set_option linter.unusedVariables false
 
 namespace AemiJSONSpec
 
+/-- Precondition of `JSONPathEvaluator.clampedSliceBound(_:count:)`. -/
+def clampedSliceBound_pre (value : Int64) (count : Int64) : Prop :=
+  (count ≥ 0)
+
+/-- Postcondition of `JSONPathEvaluator.clampedSliceBound(_:count:)`. -/
+def clampedSliceBound_post (value : Int64) (count : Int64) (result : Int64) : Prop :=
+  (result ≥ 0) ∧ (result ≤ count)
+
+/-- Executable Lean 4 model lifted from `JSONPathEvaluator.clampedSliceBound(_:count:)`. -/
+def clampedSliceBound (value : Int64) (count : Int64) : Int64 :=
+  if (value < 0) then 0 else if (value > count) then count else value
+
+/-- Kernel-checked functional specification theorem for `JSONPathEvaluator.clampedSliceBound(_:count:)`. -/
+theorem clampedSliceBound_spec (value : Int64) (count : Int64) :
+    clampedSliceBound_pre value count → clampedSliceBound_post value count (clampedSliceBound value count) := by
+  unfold clampedSliceBound_pre clampedSliceBound_post clampedSliceBound
+  bv_decide
+
+/-- Precondition of `JSONPathEvaluator.isActiveSliceStep(_:)`. -/
+def isActiveSliceStep_pre (step : Int64) : Prop :=
+  True
+
+/-- Postcondition of `JSONPathEvaluator.isActiveSliceStep(_:)`. -/
+def isActiveSliceStep_post (step : Int64) (result : Bool) : Prop :=
+  ((result = true) → (step ≠ 0)) ∧ ((step = 0) → (¬ (result = true)))
+
+/-- Executable Lean 4 model lifted from `JSONPathEvaluator.isActiveSliceStep(_:)`. -/
+def isActiveSliceStep (step : Int64) : Bool :=
+  (decide (step ≠ 0))
+
+/-- Kernel-checked functional specification theorem for `JSONPathEvaluator.isActiveSliceStep(_:)`. -/
+theorem isActiveSliceStep_spec (step : Int64) :
+    isActiveSliceStep_pre step → isActiveSliceStep_post step (isActiveSliceStep step) := by
+  unfold isActiveSliceStep_pre isActiveSliceStep_post isActiveSliceStep
+  bv_decide
+
 /-- Precondition of `JSONPathEvaluator.resolveArrayIndex(_:count:)`. -/
 def resolveArrayIndex_pre (idx : Int64) (count : Int64) : Prop :=
   (count ≥ 0) ∧ (count ≤ 268_435_455)
@@ -21,6 +57,24 @@ def resolveArrayIndex (idx : Int64) (count : Int64) : Int64 :=
 theorem resolveArrayIndex_spec (idx : Int64) (count : Int64) :
     resolveArrayIndex_pre idx count → resolveArrayIndex_post idx count (resolveArrayIndex idx count) := by
   unfold resolveArrayIndex_pre resolveArrayIndex_post resolveArrayIndex
+  bv_decide
+
+/-- Precondition of `JSONLinesReader.clampedPositiveLimit(_:)`. -/
+def clampedPositiveLimit_pre (limit : Int64) : Prop :=
+  True
+
+/-- Postcondition of `JSONLinesReader.clampedPositiveLimit(_:)`. -/
+def clampedPositiveLimit_post (limit : Int64) (result : Int64) : Prop :=
+  (result ≥ 1) ∧ ((limit ≥ 1) → (result = limit))
+
+/-- Executable Lean 4 model lifted from `JSONLinesReader.clampedPositiveLimit(_:)`. -/
+def clampedPositiveLimit (limit : Int64) : Int64 :=
+  (if (limit < 1) then 1 else limit)
+
+/-- Kernel-checked functional specification theorem for `JSONLinesReader.clampedPositiveLimit(_:)`. -/
+theorem clampedPositiveLimit_spec (limit : Int64) :
+    clampedPositiveLimit_pre limit → clampedPositiveLimit_post limit (clampedPositiveLimit limit) := by
+  unfold clampedPositiveLimit_pre clampedPositiveLimit_post clampedPositiveLimit
   bv_decide
 
 /-- Precondition of `JSONLinesReader.canAcceptChunk(consumed:incoming:limit:)`. -/
@@ -75,6 +129,24 @@ def updateDeepestNesting (depth : Int64) (deepest : Int64) : Int64 :=
 theorem updateDeepestNesting_spec (depth : Int64) (deepest : Int64) :
     updateDeepestNesting_pre depth deepest → updateDeepestNesting_post depth deepest (updateDeepestNesting depth deepest) := by
   unfold updateDeepestNesting_pre updateDeepestNesting_post updateDeepestNesting
+  bv_decide
+
+/-- Precondition of `JSONNesting.isExceedingNestingLimit(deepest:limit:)`. -/
+def isExceedingNestingLimit_pre (deepest : Int64) (limit : Int64) : Prop :=
+  (deepest ≥ 0) ∧ (limit ≥ 0)
+
+/-- Postcondition of `JSONNesting.isExceedingNestingLimit(deepest:limit:)`. -/
+def isExceedingNestingLimit_post (deepest : Int64) (limit : Int64) (result : Bool) : Prop :=
+  ((result = true) → (deepest > limit)) ∧ ((deepest ≤ limit) → (¬ (result = true)))
+
+/-- Executable Lean 4 model lifted from `JSONNesting.isExceedingNestingLimit(deepest:limit:)`. -/
+def isExceedingNestingLimit (deepest : Int64) (limit : Int64) : Bool :=
+  (decide (deepest > limit))
+
+/-- Kernel-checked functional specification theorem for `JSONNesting.isExceedingNestingLimit(deepest:limit:)`. -/
+theorem isExceedingNestingLimit_spec (deepest : Int64) (limit : Int64) :
+    isExceedingNestingLimit_pre deepest limit → isExceedingNestingLimit_post deepest limit (isExceedingNestingLimit deepest limit) := by
+  unfold isExceedingNestingLimit_pre isExceedingNestingLimit_post isExceedingNestingLimit
   bv_decide
 
 /-- Precondition of `Slot.packScalarSlot(_:offset:length:flags:)`. -/

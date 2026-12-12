@@ -12,6 +12,17 @@ public enum JSONNesting {
         depth > deepest ? depth : deepest
     }
 
+    /// Checks whether `deepest` has exceeded the configured nesting `limit`.
+    ///
+    /// @fc:proof realizes smt2:isExceedingNestingLimit
+    /// @fc:spec requires: deepest >= 0
+    /// @fc:spec requires: limit >= 0
+    /// @fc:spec ensures: implies(result, deepest > limit)
+    /// @fc:spec ensures: implies(deepest <= limit, !result)
+    static func isExceedingNestingLimit(deepest: Int, limit: Int) -> Bool {
+        deepest > limit
+    }
+
     /// Returns the deepest container nesting in `bytes` outside string literals, stopping once `limit` is exceeded.
     /// - Complexity: O(*n*) in the bytes scanned before stopping.
     public static func depth(of bytes: [UInt8], stoppingAbove limit: Int) -> Int {
