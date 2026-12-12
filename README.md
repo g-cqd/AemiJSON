@@ -225,17 +225,6 @@ Without the fixtures, `swift test` still passes (corpus/conformance cases skip).
 [CONTRIBUTING.md](CONTRIBUTING.md) for the full developer workflow — git hooks, the `AEMIJSON_DEV`
 flag, and build-time lint enforcement.
 
-## Migration from ADJSON
-
-The implementation modules are now `AemiJSON` and `AemiJSONCore`. Existing
-`import ADJSON` and `import ADJSONCore` statements remain supported through
-re-export targets, and `ADJSON.parse`, codec names, and protocol conformances
-retain compatibility aliases. There is one implementation behind both names.
-
-The repository is `g-cqd/AemiJSON`; use `AemiJSON` as the package name in product
-dependencies. The former `g-cqd/ADJSON` URL redirects to it. The new products are
-available on `main`; older tags do not contain them.
-
 ## License
 
 MIT — see [LICENSE](LICENSE). Fetched fixtures (JSONTestSuite, JSONPath CTS, simdjson /

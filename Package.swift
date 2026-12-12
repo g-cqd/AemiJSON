@@ -11,7 +11,7 @@ let strictSettings: [SwiftSetting] = [
     .enableUpcomingFeature("MemberImportVisibility")
 ]
 
-let typeCheckBudgetMS = Context.environment["AD_TYPECHECK_BUDGET_MS"].flatMap { Int($0) } ?? 100
+let typeCheckBudgetMS = Context.environment["AEMI_TYPECHECK_BUDGET_MS"].flatMap { Int($0) } ?? 100
 let timingWarningFlags: [SwiftSetting] = [
     .unsafeFlags([
         "-Xfrontend", "-warn-long-function-bodies=\(typeCheckBudgetMS)",
@@ -34,15 +34,15 @@ let testSettings: [SwiftSetting] =
 let kernelSettings: [SwiftSetting] =
     strictSettings + [.strictMemorySafety(), .enableExperimentalFeature("Lifetimes")]
 
-let isDev = Context.environment["AEMIJSON_DEV"] != nil || Context.environment["ADJSON_DEV"] != nil
+let isDev = Context.environment["AEMIJSON_DEV"] != nil
 
-let isFuzz = Context.environment["AEMIJSON_FUZZ"] != nil || Context.environment["ADJSON_FUZZ"] != nil
+let isFuzz = Context.environment["AEMIJSON_FUZZ"] != nil
 
-let isNIO = Context.environment["AEMIJSON_NIO"] != nil || Context.environment["ADJSON_NIO"] != nil
+let isNIO = Context.environment["AEMIJSON_NIO"] != nil
 
 let aemiDependency: Package.Dependency = .package(
     url: "https://github.com/g-cqd/Aemi.git",
-    from: "0.1.1"
+    from: "0.1.7"
 )
 
 var packageDependencies: [Package.Dependency] = [
@@ -88,14 +88,10 @@ let package = Package(
         .library(name: "AemiJSONCodable", targets: ["AemiJSONCodable"]),
         .library(name: "AemiJSONSchema", targets: ["AemiJSONSchema"]),
         .library(name: "AemiJSONCore", targets: ["AemiJSONCore"]),
-        .library(name: "AemiJSONRPC", targets: ["AemiJSONRPC"]),
-        .library(name: "ADJSON", targets: ["ADJSON"]),
-        .library(name: "ADJSONCore", targets: ["ADJSONCore"])
+        .library(name: "AemiJSONRPC", targets: ["AemiJSONRPC"])
     ],
     dependencies: packageDependencies,
     targets: [
-        .target(name: "ADJSON", dependencies: ["AemiJSON"], swiftSettings: strictSettings),
-        .target(name: "ADJSONCore", dependencies: ["AemiJSONCore"], swiftSettings: strictSettings),
         .macro(
             name: "AemiJSONMacros",
             dependencies: [
@@ -154,11 +150,6 @@ let package = Package(
                 "AemiJSONRPC", "AemiJSONCore", .product(name: "AemiRuntime", package: "Aemi"),
                 .product(name: "AemiTestKit", package: "Aemi")
             ],
-            swiftSettings: testSettings
-        ),
-        .testTarget(
-            name: "AemiJSONCompatibilityTests",
-            dependencies: ["AemiJSON", "AemiJSONCore", "ADJSON", "ADJSONCore"],
             swiftSettings: testSettings
         ),
         .testTarget(
@@ -247,8 +238,6 @@ if isDev {
 if isNIO {
     let nioCore: Target.Dependency = .product(name: "NIOCore", package: "swift-nio")
     package.products.append(.library(name: "AemiJSONNIO", targets: ["AemiJSONNIO"]))
-    package.products.append(.library(name: "ADJSONNIO", targets: ["ADJSONNIO"]))
-    package.targets.append(.target(name: "ADJSONNIO", dependencies: ["AemiJSONNIO"], swiftSettings: strictSettings))
     package.targets.append(
         .target(
             name: "AemiJSONNIO",

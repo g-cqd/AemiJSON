@@ -201,7 +201,7 @@ dead code.
 fetched first), next to this package's own jobs. **`.ci/README.md`** lists what runs when: the path-gated macOS
 sanitizers, `api-stability` on pull requests, the Apple-platform builds, libFuzzer, the benchmarks and the
 DocC site, built with warnings as errors and deployed to GitHub Pages from `main`
-(<https://g-cqd.github.io/ADJSON/>; Pages source must be "GitHub Actions" in the repository settings).
+(<https://g-cqd.github.io/AemiJSON/>; Pages source must be "GitHub Actions" in the repository settings).
 
 ### Apple-platform builds
 

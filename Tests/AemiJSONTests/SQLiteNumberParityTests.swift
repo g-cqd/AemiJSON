@@ -6,7 +6,7 @@ import Testing
 
 // Parse / number-classification parity with SQLite (`.strict`, i.e. standard non-I-JSON).
 //
-// `JSONValue` is `Int64`-bounded, so the rule (per the ADSQL consumer) is: `.int` iff an integer
+// `JSONValue` is `Int64`-bounded, so the rule (for SQLite parity) is: `.int` iff an integer
 // literal (no `.`/`e`/`E`) that fits `Int64`, otherwise `.number(Double)` — including a magnitude that
 // overflows `Int64`, which SQLite accepts as a (lossy) real rather than rejecting. SQLite's own
 // `json_type` LABELS such a literal `integer`, but that shape label is the consumer's mapping; what

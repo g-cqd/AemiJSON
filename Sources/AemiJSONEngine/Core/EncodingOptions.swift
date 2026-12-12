@@ -30,7 +30,7 @@ public struct JSONEncodingOptions: Sendable {
         /// SQLite's `%!.15g` — byte-for-byte with `sqlite3`'s `json()` / `json_quote()`: 15 significant
         /// figures, `%g` fixed-or-exponential selection, a fractional digit always kept so a real stays
         /// a real (`5.0`, `1.0e+20`, `123456789012345.0`), and `-0.0` → `0.0`. Only affects `Double`
-        /// (`.number`); integers keep their exact decimal form. Lets a consumer (e.g. ADSQL) make AemiJSON
+        /// (`.number`); integers keep their exact decimal form. Lets a consumer (e.g. SQLite-compatible engines) make AemiJSON
         /// the single owner of SQLite-dialect JSON serialization.
         case sqlitePrintfG
     }

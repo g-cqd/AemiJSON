@@ -8,7 +8,7 @@ navigation, the eager `JSONValue` tree, and JSONPath / Pointer / Patch.
 `AemiJSONCore` is the lean core of the library — tape parsing, the lazy ``JSON`` cursor over a
 ``JSONDocument``, the materialized ``JSONValue``, query and mutation (JSONPath, Pointer, Patch,
 Merge Patch), and the low-level byte helpers the encoders share. Its dependencies,
-`OrderedCollections` and `ADFCore` (ADFoundation's shared byte/number primitives), are themselves
+`OrderedCollections` and `AemiKernel` (`Aemi`'s shared byte/number primitives), are themselves
 Foundation-free with no transitive dependencies, so the core stays portable and dependency-strict.
 
 The umbrella ``AemiJSON`` module re-exports everything here (`import AemiJSON` sees the full core) and
