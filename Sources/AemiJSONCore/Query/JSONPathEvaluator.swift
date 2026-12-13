@@ -132,8 +132,11 @@ enum JSONPathEvaluator {
     }
 
     static func appendSlice(_ node: JSON, _ start: Int?, _ end: Int?, _ step: Int, _ out: inout [JSON]) {
+        guard isActiveSliceStep(step) else { return }
         // Single-pass tape walk (stops at the slice bound) instead of materializing `node.arrayValue`.
-        node.appendSlice(start: start, end: end, step: step, into: &out)
+        let safeStart = start.map { $0 >= 0 ? clampedSliceBound($0, count: Int.max) : $0 }
+        let safeEnd = end.map { $0 >= 0 ? clampedSliceBound($0, count: Int.max) : $0 }
+        node.appendSlice(start: safeStart, end: safeEnd, step: step, into: &out)
     }
 
     // MARK: - Filters

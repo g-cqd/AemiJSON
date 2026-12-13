@@ -47,7 +47,7 @@ public enum JSONNesting {
                 case UInt8(ascii: "{"), UInt8(ascii: "["):
                     depth += 1
                     deepest = updateDeepestNesting(depth: depth, deepest: deepest)
-                    if deepest > limit { return deepest }
+                    if isExceedingNestingLimit(deepest: deepest, limit: limit) { return deepest }
                 case UInt8(ascii: "}"), UInt8(ascii: "]"):
                     depth -= 1
                 default:
