@@ -27,7 +27,7 @@
         "macos-debug",
         "macos-release"
       ],
-      "title": "Fixtures \u00b7 Fetch Corpora"
+      "title": "Fixtures · Fetch Corpora"
     },
     {
       "id": "foundation-free-core",
@@ -35,20 +35,20 @@
       "before": [
         "consumer"
       ],
-      "title": "Compatibility \u00b7 Foundation-Free Core"
+      "title": "Compatibility · Foundation-Free Core"
     },
     {
       "id": "api-stability",
-      "title": "Compatibility \u00b7 Public API",
+      "title": "Compatibility · Public API",
       "os": "macOS",
       "cadence": [
         "pull-request"
       ],
-      "run": "bash .ci/api-stability.sh"
+      "apiStability": {}
     },
     {
       "id": "cross-compile",
-      "title": "Compatibility \u00b7 Apple Platforms",
+      "title": "Compatibility · Apple Platforms",
       "os": "macOS",
       "cadence": [
         "nightly",
@@ -58,7 +58,7 @@
     },
     {
       "id": "sanitizers-address",
-      "title": "Sanitizers \u00b7 Address & Undefined \u00b7 Linux",
+      "title": "Sanitizers · Address & Undefined · Linux",
       "os": "linux",
       "cadence": [
         "push",
@@ -71,7 +71,7 @@
     },
     {
       "id": "sanitizers-address-core",
-      "title": "Sanitizers \u00b7 Address & Undefined \u00b7 Linux \u00b7 Risk Surfaces",
+      "title": "Sanitizers · Address & Undefined · Linux · Risk Surfaces",
       "os": "linux",
       "cadence": [
         "pull-request"
@@ -85,7 +85,7 @@
     },
     {
       "id": "sanitizers-thread",
-      "title": "Sanitizers \u00b7 Thread \u00b7 macOS",
+      "title": "Sanitizers · Thread · macOS",
       "os": "macOS",
       "cadence": [
         "push",
@@ -98,7 +98,7 @@
     },
     {
       "id": "sanitizers-thread-core",
-      "title": "Sanitizers \u00b7 Thread \u00b7 macOS \u00b7 Risk Surfaces",
+      "title": "Sanitizers · Thread · macOS · Risk Surfaces",
       "os": "macOS",
       "cadence": [
         "pull-request"
@@ -124,6 +124,9 @@
         "untyped-throws",
         "wall-clock"
       ]
+    },
+    "hygiene": {
+      "repoHygiene": true
     }
   }
 }
