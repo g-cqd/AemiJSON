@@ -27,7 +27,7 @@ env:
 jobs:
   ci:
     name: Checks
-    uses: g-cqd/swift-ci/.github/workflows/swift-ci.yml@06837b8b50d19619115d4ad3bb63515845df5f44 # 1599703 (ProjectKit gates)
+    uses: g-cqd/swift-ci/.github/workflows/swift-ci.yml@83acce2bfecbdc98a5265272a453ebb542af4ad2 # 1599703 (ProjectKit gates)
     permissions:
       contents: read
       actions: write # a save prunes the caches it replaces
@@ -110,7 +110,7 @@ jobs:
       - name: Setup · Select Xcode
         run: sudo xcode-select -s "$(find /Applications -maxdepth 1 -name 'Xcode_*.app' -print | sort -V | tail -n 1)"
       - name: Setup · Install Swift 6.4.1
-        uses: g-cqd/swift-ci/setup-swift@06837b8b50d19619115d4ad3bb63515845df5f44 # v0.1.11
+        uses: g-cqd/swift-ci/setup-swift@83acce2bfecbdc98a5265272a453ebb542af4ad2 # v0.1.11
         with:
           swift-version: "6.4.1"
       - name: Setup · Report Swift Version
@@ -209,7 +209,7 @@ jobs:
   docs:
     name: Documentation
     needs: ci
-    uses: g-cqd/swift-ci/.github/workflows/docs-pages.yml@06837b8b50d19619115d4ad3bb63515845df5f44 # 1599703 (ProjectKit gates)
+    uses: g-cqd/swift-ci/.github/workflows/docs-pages.yml@83acce2bfecbdc98a5265272a453ebb542af4ad2 # 1599703 (ProjectKit gates)
     with:
       target: AemiJSON
       hosting-base-path: AemiJSON
@@ -221,7 +221,7 @@ jobs:
 
   scan:
     name: Code Scanning
-    uses: g-cqd/swift-ci/.github/workflows/code-scanning.yml@06837b8b50d19619115d4ad3bb63515845df5f44 # 1599703 (ProjectKit gates)
+    uses: g-cqd/swift-ci/.github/workflows/code-scanning.yml@83acce2bfecbdc98a5265272a453ebb542af4ad2 # 1599703 (ProjectKit gates)
     permissions:
       contents: read
       security-events: write
