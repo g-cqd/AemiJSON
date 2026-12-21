@@ -3,11 +3,35 @@
     "environment": {
       "AEMIJSON_DEV": "1",
       "AD_TYPECHECK_BUDGET_MS": "250"
-    }
+    },
+    "undefinedBehaviorSanitizer": true,
+    "disableXCTest": true,
+    "linuxLeakSuppressions": [
+      "readBytesFromFile"
+    ]
   },
   "checks": {
+    "linux-address": [
+      "push",
+      "pull-request",
+      "merge-queue",
+      "nightly",
+      "tag",
+      "dispatch"
+    ],
     "macos-address": [],
-    "macos-thread": []
+    "macos-thread": [
+      "push",
+      "pull-request",
+      "merge-queue",
+      "nightly",
+      "tag",
+      "dispatch"
+    ],
+    "platforms": [
+      "nightly",
+      "dispatch"
+    ]
   },
   "commands": [
     {
@@ -20,7 +44,9 @@
         "linux-thread",
         "consumer",
         "macos-debug",
-        "macos-release"
+        "macos-release",
+        "macos-thread",
+        "platforms"
       ],
       "title": "Fixtures · Fetch Corpora"
     },
@@ -40,70 +66,6 @@
         "pull-request"
       ],
       "apiStability": {}
-    },
-    {
-      "id": "cross-compile",
-      "title": "Compatibility · Apple Platforms",
-      "os": "macOS",
-      "cadence": [
-        "nightly",
-        "dispatch"
-      ],
-      "run": "bash .ci/cross-compile.sh"
-    },
-    {
-      "id": "sanitizers-address",
-      "title": "Sanitizers · Address & Undefined · Linux",
-      "os": "linux",
-      "cadence": [
-        "push",
-        "merge-queue",
-        "nightly",
-        "tag",
-        "dispatch"
-      ],
-      "run": "swift package --allow-network-connections all --allow-writing-to-package-directory fetch-fixtures && LSAN_OPTIONS=\"suppressions=$PWD/.github/lsan-suppressions.txt\" swift test --disable-xctest --sanitize=address --sanitize=undefined"
-    },
-    {
-      "id": "sanitizers-address-core",
-      "title": "Sanitizers · Address & Undefined · Linux · Risk Surfaces",
-      "os": "linux",
-      "cadence": [
-        "pull-request"
-      ],
-      "paths": [
-        "Sources/AemiJSONCore/Core/**",
-        "Sources/AemiJSON/Concurrency/**",
-        "Sources/AemiJSON/Codable/**"
-      ],
-      "run": "swift package --allow-network-connections all --allow-writing-to-package-directory fetch-fixtures && LSAN_OPTIONS=\"suppressions=$PWD/.github/lsan-suppressions.txt\" swift test --disable-xctest --sanitize=address --sanitize=undefined"
-    },
-    {
-      "id": "sanitizers-thread",
-      "title": "Sanitizers · Thread · macOS",
-      "os": "macOS",
-      "cadence": [
-        "push",
-        "merge-queue",
-        "nightly",
-        "tag",
-        "dispatch"
-      ],
-      "run": "swift package --allow-network-connections all --allow-writing-to-package-directory fetch-fixtures && swift test --sanitize=thread"
-    },
-    {
-      "id": "sanitizers-thread-core",
-      "title": "Sanitizers · Thread · macOS · Risk Surfaces",
-      "os": "macOS",
-      "cadence": [
-        "pull-request"
-      ],
-      "paths": [
-        "Sources/AemiJSONCore/Core/**",
-        "Sources/AemiJSON/Concurrency/**",
-        "Sources/AemiJSON/Codable/**"
-      ],
-      "run": "swift package --allow-network-connections all --allow-writing-to-package-directory fetch-fixtures && swift test --sanitize=thread"
     }
   ],
   "quality": {
@@ -123,5 +85,43 @@
     "hygiene": {
       "repoHygiene": true
     }
-  }
+  },
+  "platforms": [
+    {
+      "name": "iOS",
+      "sdk": "iphoneos",
+      "triple": "arm64-apple-ios18.0",
+      "target": "AemiJSON"
+    },
+    {
+      "name": "tvOS",
+      "sdk": "appletvos",
+      "triple": "arm64-apple-tvos18.0",
+      "target": "AemiJSON"
+    },
+    {
+      "name": "watchOS (arm64_32)",
+      "sdk": "watchos",
+      "triple": "arm64_32-apple-watchos11.0",
+      "target": "AemiJSON"
+    },
+    {
+      "name": "watchOS (armv7k)",
+      "sdk": "watchos",
+      "triple": "armv7k-apple-watchos11.0",
+      "target": "AemiJSON"
+    },
+    {
+      "name": "watchOS (arm64)",
+      "sdk": "watchos",
+      "triple": "arm64-apple-watchos11.0",
+      "target": "AemiJSON"
+    },
+    {
+      "name": "visionOS",
+      "sdk": "xros",
+      "triple": "arm64-apple-xros2.0",
+      "target": "AemiJSON"
+    }
+  ]
 }
