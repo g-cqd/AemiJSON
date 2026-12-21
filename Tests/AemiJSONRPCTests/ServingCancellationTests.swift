@@ -1,11 +1,11 @@
 import AemiJSONCore
 import AemiJSONRPC
-import Synchronization
+import AemiKernel
 import Testing
 
 /// What a serving connection wrote, as one message a line.
 private final class Lines: JSONRPCSink {
-    private let bytes = Mutex<[UInt8]>([])
+    private let bytes = Lock<[UInt8]>([])
 
     func write(_ bytes: [UInt8]) async throws { self.bytes.withLock { $0 += bytes } }
 
@@ -85,7 +85,7 @@ private let untilCancelled: JSONRPCConnection.RequestWork = {
         async
     {
         let written = Lines()
-        let notified = Mutex<[String]>([])
+        let notified = Lock<[String]>([])
         let connection = JSONRPCConnection(
             serving: written,
             framing: .lines,
@@ -106,7 +106,7 @@ private let untilCancelled: JSONRPCConnection.RequestWork = {
     }
 
     @Test func `without an id member, a cancellation goes to the handler as before`() async {
-        let notified = Mutex<[String]>([])
+        let notified = Lock<[String]>([])
         let connection = JSONRPCConnection(
             serving: Lines(),
             framing: .lines,

@@ -1,5 +1,5 @@
+import AemiKernel
 import Foundation
-import Synchronization
 import Testing
 
 @testable import AemiJSON
@@ -50,7 +50,7 @@ private struct Single: Encodable {
 
 @Suite struct EncoderShapeTests {
     @Test func theEncoderHandedToEncodeIsAValue() throws {
-        let seen = Mutex<[String]>([])
+        let seen = Lock<[String]>([])
         let probe = Probe { encoder in
             seen.withLock { $0.append(type(of: encoder) is AnyClass ? "class \(type(of: encoder))" : "value") }
             var c = encoder.singleValueContainer()

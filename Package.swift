@@ -42,7 +42,7 @@ let isNIO = Context.environment["AEMIJSON_NIO"] != nil
 
 let aemiDependency: Package.Dependency = .package(
     url: "https://github.com/g-cqd/Aemi.git",
-    from: "0.1.13"
+    from: "0.1.14"
 )
 
 var packageDependencies: [Package.Dependency] = [
@@ -138,7 +138,8 @@ let package = Package(
         .target(
             name: "AemiJSONRPC",
             dependencies: [
-                "AemiJSONEngine", orderedCollections, aemiKernels, .product(name: "AemiRuntime", package: "Aemi"),
+                "AemiJSONEngine", orderedCollections, aemiKernel, aemiKernels,
+                .product(name: "AemiRuntime", package: "Aemi"),
                 .product(name: "AemiIO", package: "Aemi")
             ],
             swiftSettings: strictSettings + [.strictMemorySafety()],
@@ -147,7 +148,7 @@ let package = Package(
         .testTarget(
             name: "AemiJSONRPCTests",
             dependencies: [
-                "AemiJSONRPC", "AemiJSONCore", .product(name: "AemiRuntime", package: "Aemi"),
+                "AemiJSONRPC", "AemiJSONCore", aemiKernel, .product(name: "AemiRuntime", package: "Aemi"),
                 .product(name: "AemiTestKit", package: "Aemi")
             ],
             swiftSettings: testSettings
@@ -160,6 +161,7 @@ let package = Package(
                 "AemiJSONCodable",
                 "AemiJSONSchema",
                 "AemiJSONCore",
+                aemiKernel,
                 .product(name: "AemiTestKit", package: "Aemi"),
                 .product(name: "SwiftSyntaxMacrosTestSupport", package: "swift-syntax")
             ],

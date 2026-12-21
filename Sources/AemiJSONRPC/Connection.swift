@@ -1,6 +1,6 @@
 public import AemiJSONEngine
+internal import AemiKernel
 internal import AemiRuntime
-internal import Synchronization
 
 /// Where a connection writes its messages: a child process's standard input, a socket, a test's buffer.
 public protocol JSONRPCSink: Sendable {
@@ -128,7 +128,7 @@ public final class JSONRPCConnection: Sendable {
     /// All of the connection's mutable state: every other stored property is a `let`. ThreadSanitizer does not model
     /// `Mutex` on Linux and reports accesses inside it as races, so CI suppresses this type there
     /// (`.ci/action.json`, `swift.linuxRaceSuppressions`); a new `var` here would need that entry revisited.
-    private let state = Mutex(State())
+    private let state = Lock(State())
     /// The clock a request's timeout runs on.
     private let clock: any Clock<Duration>
 

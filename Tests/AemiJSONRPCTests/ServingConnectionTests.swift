@@ -1,13 +1,13 @@
 import AemiJSONCore
 import AemiJSONRPC
-import Synchronization
+import AemiKernel
 import Testing
 
 /// What a serving connection wrote, as the client reads it: one message a line.
 /// What a connection wrote. Its bytes are in a `Mutex`, which CI's Linux ThreadSanitizer run is told to trust
 /// (`.ci/action.json`, `swift.linuxRaceSuppressions`).
 private final class Written: JSONRPCSink {
-    private let bytes = Mutex<[UInt8]>([])
+    private let bytes = Lock<[UInt8]>([])
 
     func write(_ bytes: [UInt8]) async throws { self.bytes.withLock { $0 += bytes } }
 
@@ -38,7 +38,7 @@ private func request(_ id: Int, _ method: String) -> String { #"{"jsonrpc":"2.0"
 /// answers are ready in, and a body that is not a message is answered with its error.
 @Suite(.timeLimit(.minutes(1))) struct JSONRPCServingConnectionTests {
     @Test func admitsRequestsInTheOrderTheyArrive() async throws {
-        let admitted = Mutex<[String]>([])
+        let admitted = Lock<[String]>([])
         let written = Written()
         let connection = JSONRPCConnection(serving: written, framing: .lines) { request in
             admitted.withLock { $0.append(request.method) }
@@ -52,7 +52,7 @@ private func request(_ id: Int, _ method: String) -> String { #"{"jsonrpc":"2.0"
 
     @Test func whatAnAdmissionChangesIsSeenByTheNextOne() async throws {
         // The case this is for: a server that answers nothing before `open`, asked `open` and something else in one write.
-        let open = Mutex(false)
+        let open = Lock(false)
         let written = Written()
         let connection = JSONRPCConnection(serving: written, framing: .lines) { request in
             if request.method == "open" {
@@ -135,7 +135,7 @@ private func request(_ id: Int, _ method: String) -> String { #"{"jsonrpc":"2.0"
     }
 
     @Test func answersAnInvalidBodyOverContentLengthFramingToo() async throws {
-        let written = Mutex<[UInt8]>([])
+        let written = Lock<[UInt8]>([])
         struct Sink: JSONRPCSink {
             let into: @Sendable ([UInt8]) -> Void
             func write(_ bytes: [UInt8]) async throws { into(bytes) }

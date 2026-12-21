@@ -1,7 +1,7 @@
 import AemiJSONCore
 import AemiJSONRPC
+import AemiKernel
 import AemiTestKit
-import Synchronization
 import Testing
 
 /// A peer in the test: it sees each message the connection writes and answers through `output`.
@@ -12,7 +12,7 @@ private final class ScriptedPeer: JSONRPCSink {
     let output: AsyncThrowingStream<[UInt8], any Error>
     private let continuation: AsyncThrowingStream<[UInt8], any Error>.Continuation
     private let script: Script
-    let written = Mutex<[JSONRPCMessage]>([])
+    let written = Lock<[JSONRPCMessage]>([])
 
     init(framing: JSONRPCFraming = .contentLength, _ script: @escaping Script) {
         self.framing = framing
@@ -84,7 +84,7 @@ private func requestID(_ message: JSONRPCMessage) -> Int64? {
 
 @Suite(.timeLimit(.minutes(1))) struct JSONRPCConnectionTests {
     @Test func matchesResponsesToRequestsByIDInAnyOrder() async throws {
-        let held = Mutex<[JSONRPCMessage]>([])
+        let held = Lock<[JSONRPCMessage]>([])
         let peer = ScriptedPeer { message, peer in
             let both = held.withLock { held -> [JSONRPCMessage] in
                 held.append(message)
@@ -190,7 +190,7 @@ private func requestID(_ message: JSONRPCMessage) -> Int64? {
             for n in 0 ..< 5 { peer.send(#"{"jsonrpc":"2.0","method":"progress","params":{"n":\#(n)}}"#) }
             peer.reply(to: message, result: "0")
         }
-        let seen = Mutex<[Int]>([])
+        let seen = Lock<[Int]>([])
         let connection = JSONRPCConnection(
             sink: peer,
             framing: .contentLength,
@@ -281,7 +281,7 @@ private func requestID(_ message: JSONRPCMessage) -> Int64? {
     }
 
     @Test func dropsALateAnswer() async throws {
-        let late = Mutex<JSONRPCMessage?>(nil)
+        let late = Lock<JSONRPCMessage?>(nil)
         let peer = ScriptedPeer { message, peer in
             guard let id = requestID(message) else { return }
             if id == 1 {
