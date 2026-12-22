@@ -47,7 +47,7 @@ let aemiDependency: Package.Dependency = .package(
 
 var packageDependencies: [Package.Dependency] = [
     aemiDependency,
-    .package(url: "https://github.com/g-cqd/AemiRegex.git", from: "0.1.2"),
+    .package(url: "https://github.com/g-cqd/AemiRegex.git", from: "0.1.3"),
     .package(url: "https://github.com/swiftlang/swift-syntax.git", "603.0.0" ..< "605.0.0"),
     .package(url: "https://github.com/apple/swift-collections.git", "1.7.1" ..< "1.8.0")
 ]
